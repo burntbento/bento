@@ -15,6 +15,9 @@ run-all:
 generate-version:
 	odin run ./scripts/generate_version.odin $(flags)
 
+clean-version:
+	odin run ./scripts/generate_version.odin $(flags) -- -clean
+
 test:
 	odin test ./tests --all-packages $(flags)
 
