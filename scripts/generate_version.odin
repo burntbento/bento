@@ -22,9 +22,11 @@ main :: proc() {
 	defer os.close(f)
 
 	version := ""
-	if arg != "clean" {
+	if arg != "-clean" {
 		version = engine.create_version(false, context.temp_allocator)
 	}
+
+	fmt.printfln("Setting version: %s", version)
 
 	b := strings.builder_make(context.temp_allocator)
 	file_str := `
