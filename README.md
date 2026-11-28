@@ -14,9 +14,9 @@
 
 ## Dependencies
 
-- Odin version:dev-2026-10
+- Odin version:dev-2026-11
 - OpenGL version:4.6
-- SDL3 version:3.4.18
+- SDL3 version:3.4.20
 - SDL3_ttf version:3.2.2
 
 To use the library either use git submodules or just copy the `src` folder into your project.
