@@ -24,7 +24,7 @@ clay_render_commands: clay.ClayArray(clay.RenderCommand)
 arena: clay.Arena
 
 ui_texture: int
-frame: ^engine.ClayNineSliceFrame
+frame: ^engine.ClayCustom
 selected_color: engine.Color
 canvas_color: engine.Color
 canvas_width :: 38
@@ -131,11 +131,14 @@ init :: proc(platform: ^engine.Platform) {
 	selected_color = engine.WHITE
 	clear_canvas()
 
-	frame = new(engine.ClayNineSliceFrame)
-	frame.texture = ui_texture
-	frame.origin = engine.vector2(0, 0)
-	frame.tile_size = 16
-	frame.scale = 2
+	frame = new(engine.ClayCustom)
+	frame.tag = .NINESLICE
+	data := new(engine.ClayNineSliceFrame)
+	data.texture = ui_texture
+	data.origin = engine.vector2(0, 0)
+	data.tile_size = 16
+	data.scale = 2
+	frame.data = data
 }
 
 update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
@@ -398,6 +401,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 }
 
 shutdown :: proc() {
+	free(frame.data)
 	free(frame)
 	free(clay_memory)
 

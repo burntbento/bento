@@ -169,12 +169,27 @@ platform_clay_render_commands :: proc(
 		// TODO: implement
 
 		case .Custom:
-			config := cast(^ClayCustomPtr)rcmd.renderData.custom.customData
-			switch v in config {
-			case ^ClayNineSliceFrame:
+			config := cast(^ClayCustom)rcmd.renderData.custom.customData
+			switch config.tag {
+			case .NINESLICE:
 				// NOTE: explicitly cast pointer, otherwise it will segfault
-				val := cast(^ClayNineSliceFrame)config
+				val := cast(^ClayNineSliceFrame)config.data
 				clay_draw_sprite_frame(cmdbuf, val, bb_rect)
+			case .CANVAS:
+				val := cast(^RenderCommandPresentCanvas)config.data
+				cmd_present_canvas(
+					cmdbuf,
+					vector2(bb_rect.x, bb_rect.y),
+					val.scale,
+					val.rotation,
+					val.pivot,
+					val.canvas_handle,
+					val.color,
+					val.flip_x,
+					val.flip_y,
+					val.stretch_x,
+					val.stretch_y,
+				)
 			}
 
 		case .None:
