@@ -1,16 +1,15 @@
 package engine
 
-import "bento:engine"
 // render comand buffer structure
 MAXCOMMANDS :: 2048
 
 // render command types
 RenderCommandPresentCanvas :: struct {
-	position:             engine.Vector2,
+	position:             Vector2,
 	scale, rotation:      f64,
-	pivot:                engine.Vector2,
+	pivot:                Vector2,
 	canvas_handle:        int,
-	color:                engine.Color,
+	color:                Color,
 	flip_x, flip_y:       bool,
 	stretch_x, stretch_y: int,
 }
@@ -27,7 +26,7 @@ RenderCommandClearScreen :: struct {
 
 RenderCommandDrawLine :: struct {
 	x1, y1, x2, y2: f64,
-	color:          engine.Color,
+	color:          Color,
 }
 
 RenderCommandDrawCircle :: struct {
@@ -257,7 +256,7 @@ cmd_end_clipping_rect :: proc(cmdbuf: ^RenderCommandBuffer) {
 }
 
 // draw line
-cmd_draw_line :: proc(cmdbuf: ^RenderCommandBuffer, x1, y1, x2, y2: f64, color: engine.Color) {
+cmd_draw_line :: proc(cmdbuf: ^RenderCommandBuffer, x1, y1, x2, y2: f64, color: Color) {
 	cmd_push(cmdbuf, RenderCommandDrawLine{x1, y1, x2, y2, color})
 }
 
@@ -272,11 +271,11 @@ cmd_detach_canvas :: proc(cmdbuf: ^RenderCommandBuffer) {
 
 cmd_present_canvas :: proc(
 	cmdbuf: ^RenderCommandBuffer,
-	position: engine.Vector2,
+	position: Vector2,
 	scale, rotation: f64,
-	pivot: engine.Vector2,
+	pivot: Vector2,
 	canvas_handle: int,
-	color: engine.Color,
+	color: Color,
 	flip_x, flip_y: bool,
 	stretch_x, stretch_y: int,
 ) {

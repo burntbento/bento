@@ -1,6 +1,5 @@
 package engine
 
-import "base:intrinsics"
 import "core:mem"
 
 /*
@@ -16,13 +15,17 @@ ClayNineSliceFrame :: struct {
 	scale:     int,
 }
 
-// add custom commands to the tagged union
-ClayCustom :: union {
-	ClayNineSliceFrame,
+
+ClayCustomTag :: enum {
+	NINESLICE,
+	CANVAS,
 }
 
-// create a union of pointers for rendering switch statement
-ClayCustomPtr :: intrinsics.type_convert_variants_to_pointers(ClayCustom)
+// add custom commands to the tagged union
+ClayCustom :: struct {
+	tag:  ClayCustomTag,
+	data: rawptr,
+}
 
 
 // create a new nine slice struct
