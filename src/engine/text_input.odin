@@ -35,6 +35,10 @@ text_input_pop :: proc(text_input: ^TextInput($Cap)) {
 	text_input.len -= 1
 }
 
+text_input_reset :: proc(text_input: ^TextInput($Cap)) {
+	text_input.len = 0
+}
+
 text_input_get_string :: proc(
 	text_input: ^TextInput($Cap),
 	allocator := context.allocator,
