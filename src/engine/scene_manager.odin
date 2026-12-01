@@ -12,7 +12,6 @@ SceneManager :: struct {
 	stack:       [MAX_SCENES]^Scene,
 	stack_count: int,
 	next_cmd:    SceneCmd,
-	platform:    ^Platform,
 }
 
 SceneCmdReplace :: struct {
@@ -38,10 +37,9 @@ scene_manager_top :: proc(scene_manager: ^SceneManager) -> ^Scene {
 	return scene_manager.stack[scene_manager.stack_count - 1]
 }
 
-scene_manager_new :: proc(platform: ^Platform, current_scene: ^Scene) -> ^SceneManager {
+scene_manager_new :: proc(current_scene: ^Scene) -> ^SceneManager {
 
 	scene_manager := new(SceneManager, engine_game_state.global_allocator)
-	scene_manager.platform = platform
 
 	scene_manager.stack[0] = current_scene
 	scene_manager.stack_count = 1
