@@ -68,7 +68,7 @@ init :: proc(platform: ^engine.Platform) {
 	screen_width, screen_height = state.platform.get_window_size()
 
 	// get texture handle
-	texture_handle, err = engine.load_texture("examples/canvas/sprite.png", state)
+	texture_handle, err = engine.load_texture("examples/canvas/sprite.png")
 	if err != nil {
 		panic("failed to load retro_cats")
 	}

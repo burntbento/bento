@@ -81,30 +81,30 @@ init :: proc(platform: ^engine.Platform) {
 	engine.audio_init()
 
 	// music
-	music = engine.audio_load(state, "examples/audio/journey.wav")
+	music = engine.audio_load("examples/audio/journey.wav")
 
 	music_settings = new(engine.AudioSettings)
 	music_settings.loop = true
 	music_settings.volume = 0.8
 
-	music_handle = engine.audio_play(state, music, music_settings)
+	music_handle = engine.audio_play(music, music_settings)
 	music_state = true
 
 	// font
-	font_handle = engine.load_font("examples/audio/font.ttf", 64, state)
+	font_handle = engine.load_font("examples/audio/font.ttf", 64)
 	font_w, font_h = state.platform.measure_text(font_handle, heading)
 }
 
 update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 
 	// update audio state
-	engine.audio_update(state)
+	engine.audio_update()
 
 	if engine.input_pressed(input, engine.InputType.INPUT_MOUSE_BUTTON_LEFT) {
 		if music_state {
-			engine.audio_pause(state, music_handle)
+			engine.audio_pause(music_handle)
 		} else {
-			engine.audio_resume(state, music_handle)
+			engine.audio_resume(music_handle)
 		}
 		music_state = !music_state
 	}
@@ -139,7 +139,7 @@ shutdown :: proc() {
 	state.platform.destroy_all_sounds()
 
 	// free audio
-	engine.audio_shutdown(state)
+	engine.audio_shutdown()
 
 	// free state
 	engine.game_state_destroy(state)

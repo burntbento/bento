@@ -108,7 +108,7 @@ init :: proc(platform: ^engine.Platform) {
 	state.scratch_allocator = vmem.arena_allocator(&state.scratch_arena)
 	context.temp_allocator = state.scratch_allocator
 
-	ui_texture, _ = engine.load_texture("examples/paint/editor.png", state)
+	ui_texture, _ = engine.load_texture("examples/paint/editor.png")
 
 	// fill in screen_width and height
 	screen_width, screen_height = state.platform.get_window_size()
@@ -124,7 +124,7 @@ init :: proc(platform: ^engine.Platform) {
 	)
 	clay.SetMeasureTextFunction(measure_text, nil)
 
-	font_32 = engine.load_font("examples/paint/monogram.ttf", 32, state)
+	font_32 = engine.load_font("examples/paint/monogram.ttf", 32)
 
 	num_palette_rows = len(palette) / num_palette_cells
 
@@ -381,7 +381,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 	// flush screen with a blank color
 	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
 
-	engine.platform_clay_render_commands(state.cmdbuf, &clay_render_commands, state)
+	engine.platform_clay_render_commands(state.cmdbuf, &clay_render_commands)
 
 	clay_canvas := clay.GetElementData(clay.ID("canvas"))
 

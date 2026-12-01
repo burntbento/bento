@@ -7,29 +7,35 @@ load_texture :: proc {
 	load_texture_string,
 }
 
-load_texture_string :: proc(path: string, state: ^GameState) -> (handle: int, error: Error) {
+load_texture_string :: proc(path: string) -> (handle: int, error: Error) {
 	cstr, err := strings.clone_to_cstring(path, context.temp_allocator)
 	if err != nil {
-		state.platform.logger(.ERROR, "Failed to convert string to cstring")
+		engine_game_state.platform.logger(.ERROR, "Failed to convert string to cstring")
 		return -1, error.(RUNTIME_ERROR)
 	}
 
-	return load_texture_cstring(cstr, state)
+	return load_texture_cstring(cstr)
 }
 
-load_texture_cstring :: proc(path: cstring, state: ^GameState) -> (handle: int, error: Error) {
+load_texture_cstring :: proc(path: cstring) -> (handle: int, error: Error) {
 	assert(len(path) > 0)
 
 	key := string(path)
-	if asset, ok := state.asset_cache.texture_cache[key]; ok {
+	if asset, ok := engine_game_state.asset_cache.texture_cache[key]; ok {
 		return asset.handle, nil
 	}
 
 	// TODO: detect extension and load based on that
-	img := load_png_image(path, state) or_return
+	img := load_png_image(path) or_return
 
-	img_id := state.platform.create_texture(img.width, img.height, img.channels, img.bpp, img.data)
-	state.asset_cache.texture_cache[strings.clone(key)] = TextureAsset {
+	img_id := engine_game_state.platform.create_texture(
+		img.width,
+		img.height,
+		img.channels,
+		img.bpp,
+		img.data,
+	)
+	engine_game_state.asset_cache.texture_cache[strings.clone(key)] = TextureAsset {
 		handle = img_id,
 		width  = img.width,
 		height = img.height,
@@ -39,8 +45,8 @@ load_texture_cstring :: proc(path: cstring, state: ^GameState) -> (handle: int, 
 }
 
 // dimensions of an already loaded texture, ok is false if it was never loaded
-texture_size :: proc(path: cstring, state: ^GameState) -> (w, h: int, ok: bool) {
-	asset, found := state.asset_cache.texture_cache[string(path)]
+texture_size :: proc(path: cstring) -> (w, h: int, ok: bool) {
+	asset, found := engine_game_state.asset_cache.texture_cache[string(path)]
 	if !found {
 		return 0, 0, false
 	}

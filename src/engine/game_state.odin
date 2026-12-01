@@ -3,6 +3,9 @@ package engine
 import "core:mem"
 import vmem "core:mem/virtual"
 
+@(private)
+engine_game_state: ^GameState
+
 GameState :: struct {
 	platform:          ^Platform,
 	global_allocator:  mem.Allocator,
@@ -53,6 +56,8 @@ game_state_new :: proc(
 
 	// create asset_cache
 	state.asset_cache = asset_cache_new(allocator)
+
+	engine_game_state = state
 
 	return state, nil
 }

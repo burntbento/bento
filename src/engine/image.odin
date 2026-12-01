@@ -12,22 +12,15 @@ Image :: struct {
 	ok:            bool,
 }
 
-load_png_image :: proc(
-	path: cstring,
-	state: ^GameState,
-	loc := #caller_location,
-) -> (
-	Image,
-	Error,
-) {
+load_png_image :: proc(path: cstring, loc := #caller_location) -> (Image, Error) {
 
 	img: Image
 
-	size := state.platform.get_file_size(path)
+	size := engine_game_state.platform.get_file_size(path)
 	assert(size > 0)
 
 	buffer := make([]u8, size, context.temp_allocator)
-	state.platform.load_file(path, raw_data(buffer), size)
+	engine_game_state.platform.load_file(path, raw_data(buffer), size)
 
 	width, height, channels: i32
 	decoded := image.load_from_memory(
