@@ -13,7 +13,6 @@ clay_clear_render_commands :: proc(renderer: ^clay.ClayArray(clay.RenderCommand)
 platform_clay_render_commands :: proc(
 	cmdbuf: ^RenderCommandBuffer,
 	clay_render_command_array: ^clay.ClayArray(clay.RenderCommand),
-	state: ^GameState,
 ) {
 	// always flush clay_render_commands, otherwise there
 	// might be some still left on scene switches
@@ -39,7 +38,7 @@ platform_clay_render_commands :: proc(
 			color := clay_color_to_engine(config.textColor)
 			text := strings.clone(
 				string(config.stringContents.chars[:config.stringContents.length]),
-				state.scratch_allocator,
+				engine_game_state.scratch_allocator,
 			)
 			cmd_draw_text(cmdbuf, vector2(bb_rect.x, bb_rect.y), text, int(config.fontId), color)
 		case .Border:
@@ -196,7 +195,11 @@ platform_clay_render_commands :: proc(
 		// TODO: implement
 
 		case:
-			state.platform.logger(.DEBUG, "Unknown render command type: %d", rcmd.commandType)
+			engine_game_state.platform.logger(
+				.DEBUG,
+				"Unknown render command type: %d",
+				rcmd.commandType,
+			)
 		}
 	}
 }
