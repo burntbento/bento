@@ -8,12 +8,12 @@ font_make_key :: proc(path: string, size: f32) -> string {
 }
 
 // only ttf fonts
-load_font :: proc(path: string, size: f32, state: ^GameState) -> int {
+load_font :: proc(path: string, size: f32) -> int {
 	key := font_make_key(path, size)
-	if handle, ok := state.asset_cache.font_cache[key]; ok {
+	if handle, ok := engine_game_state.asset_cache.font_cache[key]; ok {
 		return handle
 	}
-	font := state.platform.load_font(path, size)
-	state.asset_cache.font_cache[key] = font
+	font := engine_game_state.platform.load_font(path, size)
+	engine_game_state.asset_cache.font_cache[key] = font
 	return font
 }

@@ -124,7 +124,7 @@ init :: proc(platform: ^engine.Platform) {
 	)
 	clay.SetMeasureTextFunction(measure_text, nil)
 
-	font_32 = engine.load_font("examples/paint/monogram.ttf", 32, state)
+	font_32 = engine.load_font("examples/paint/monogram.ttf", 32)
 
 	num_palette_rows = len(palette) / num_palette_cells
 
