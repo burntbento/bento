@@ -89,13 +89,13 @@ init :: proc(platform: ^engine.Platform) {
 
 
 	// get texture handle
-	texture_handle, err = engine.load_texture("examples/gamepad/gamepad.png", state)
+	texture_handle, err = engine.load_texture("examples/gamepad/gamepad.png")
 	if err != nil {
 		panic("failed to load gamepad.png")
 	}
 
 	// create font handle
-	heading_handle = engine.load_font("examples/audio/font.ttf", 80, state)
+	heading_handle = engine.load_font("examples/audio/font.ttf", 80)
 	heading_w, heading_h = state.platform.measure_text(heading_handle, heading)
 	heading_position = engine.vector2(f64(screen_width / 2) - f64(heading_w / 2), -5)
 
