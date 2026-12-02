@@ -1,8 +1,8 @@
 package engine
 
 import "base:runtime"
-import "core:mem"
-@(require) import "core:strings" // not sure why this is saying that no packages use this??
+@(require) import "core:mem"
+@(require) import "core:strings"
 
 TextInput :: struct($Cap: int) {
 	text_buffer: [Cap]u8,
