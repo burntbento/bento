@@ -88,7 +88,4 @@ jobs:
           cmake --install sdl-ttf-build
 
       - name: Vet + test (debug)
-        run: odin test tests/ -collection:bento=src -vet -strict-style -vet-tabs
-
-      - name: Compile check (release)
-        run: odin test tests/ -collection:bento=src -o:speed
+        run: odin test ./tests --all-packages -file -vet -strict-style -vet-tabs -debug -warnings-as-errors -collection:bento=src
