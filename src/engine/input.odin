@@ -4,13 +4,14 @@ import "core:mem"
 
 
 GameInput :: struct {
-	app_exit_requested: bool,
+	app_exit_requested:             bool,
 
 	// input state management
-	state:              [len(InputType)]f64,
-	pressed:            [len(InputType)]bool,
-	released:           [len(InputType)]bool,
-	mouse_x, mouse_y:   f64,
+	state:                          [len(InputType)]f64,
+	pressed:                        [len(InputType)]bool,
+	released:                       [len(InputType)]bool,
+	mouse_x, mouse_y:               f64,
+	mouse_scroll_x, mouse_scroll_y: f64,
 }
 
 
