@@ -1,6 +1,7 @@
 package engine
 
 import "core:math"
+import "core:mem"
 
 LerpSmoother :: struct {
 	speed: f64,
@@ -17,11 +18,12 @@ Smoother :: union {
 }
 
 Camera2D :: struct {
-	target:   Vector2,
-	offset:   Vector2,
-	rotation: f64,
-	zoom:     f64,
-	smoother: Smoother,
+	target:    Vector2,
+	offset:    Vector2,
+	rotation:  f64,
+	zoom:      f64,
+	smoother:  Smoother,
+	allocator: mem.Allocator,
 }
 
 camera_init :: proc(
@@ -41,6 +43,7 @@ camera_init :: proc(
 	cam.rotation = rotation
 	cam.zoom = zoom
 	cam.smoother = smoother
+	cam.allocator = allocator
 	return cam
 }
 
@@ -83,7 +86,8 @@ camera_update :: proc(cam: ^Camera2D, target: Vector2, dt: f64) {
 	camera_update_smoother(cam, target, dt)
 }
 
-camera_destroy :: proc(cam: ^Camera2D, allocator := context.allocator) {
+camera_destroy :: proc(cam: ^Camera2D) {
+	allocator := cam.allocator
 	free(cam, allocator)
 }
 
