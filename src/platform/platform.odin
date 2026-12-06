@@ -1148,7 +1148,11 @@ in_between_deadzone :: proc(state: f64) -> bool {
 input_reset :: proc(input: ^engine.GameInput) {
 	mem.set(&input.released, 0, size_of(input.released))
 	mem.set(&input.pressed, 0, size_of(input.released))
+
+	// zero
 	text_buffer_len = 0
+	input.mouse_scroll_x = 0
+	input.mouse_scroll_y = 0
 }
 
 update_input :: proc(input: ^engine.GameInput) {
@@ -1173,6 +1177,9 @@ update_input :: proc(input: ^engine.GameInput) {
 		} else if (evt.type == sdl.EventType.MOUSE_MOTION) {
 			input.mouse_x = f64(evt.motion.x)
 			input.mouse_y = f64(evt.motion.y)
+		} else if (evt.type == sdl.EventType.MOUSE_WHEEL) {
+			input.mouse_scroll_x = f64(evt.wheel.x)
+			input.mouse_scroll_y = f64(evt.wheel.y)
 		} else if (evt.type == sdl.EventType.GAMEPAD_ADDED) {
 			if (gamepad == nil) {
 				gamepad = sdl.OpenGamepad(evt.gdevice.which)
