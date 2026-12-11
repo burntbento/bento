@@ -1090,7 +1090,7 @@ input_set_state :: proc(input: ^engine.GameInput, type: engine.InputType, state:
 	// NOTE: this guard helps with the occasional "scan code unknown" e.g. power state
 	// this will give back 0 and after standardising will give -4 which is out of bounds
 	// hence it will crash
-	if int(type) < 0 || int(type) > len(engine.InputType) - 1 do return
+	if int(type) < int(min(engine.InputType)) || int(type) > int(max(engine.InputType)) do return
 
 	if (state > 0.0 + DEADZONE && in_between_deadzone(input.state[type])) {
 		input.pressed[type] = true
@@ -1134,6 +1134,14 @@ update_input :: proc(input: ^engine.GameInput) {
 		} else if (evt.type == sdl.EventType.KEY_DOWN || evt.type == sdl.EventType.KEY_UP) {
 
 			code := int(evt.key.scancode) - 4
+			switch code {
+			case int(engine.InputType.INPUT_KEY_A) ..= int(engine.InputType.INPUT_KEY_EXSEL),
+			     int(engine.InputType.INPUT_KEY_KP_00) ..= int(engine.InputType.INPUT_KEY_KP_HEXADECIMAL),
+			     int(engine.InputType.INPUT_KEY_LCTRL) ..= int(engine.InputType.INPUT_KEY_RGUI),
+			     int(engine.InputType.INPUT_KEY_MODE) ..= int(engine.InputType.INPUT_KEY_ENDCALL):
+			case:
+				continue
+			}
 			state := (evt.type == sdl.EventType.KEY_DOWN) ? 1.0 : 0.0
 			input_set_state(input, cast(engine.InputType)code, f64(state))
 		} else if (evt.type == sdl.EventType.MOUSE_BUTTON_DOWN ||
