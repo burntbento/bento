@@ -1750,39 +1750,22 @@ renderer_get_transformation_matrix :: proc(
 	stretch_y: f64 = 0,
 ) -> glsl.mat4 {
 
-	_flip_x := 1 if !flip_x else -1
-	_flip_y := 1 if !flip_y else -1
-
-	_flip_x_offset := (width) * scale if flip_x else 0
-	_flip_y_offset := (height) * scale if flip_y else 0
-
-	// translate first to origin
-	translate_1 := glsl.mat4Translate(
-		{
-			math.round_f32(f32(x + (width * scale / 2))),
-			math.round_f32(f32(y + (height * scale / 2))),
-			0,
-		},
+	return(
+		r.projection *
+		renderer_get_model_matrix(
+			r,
+			x,
+			y,
+			width,
+			height,
+			scale,
+			rotation,
+			flip_x,
+			flip_y,
+			stretch_x,
+			stretch_y,
+		) \
 	)
-	// rotate around origin
-	rotation := glsl.mat4Rotate({0, 0, 1}, math.to_radians(rotation))
-	// translate to top left as position
-	translate_2 := glsl.mat4Translate(
-		{
-			f32(-(width * scale / 2)) + f32(_flip_x_offset),
-			f32(-(height * scale / 2)) + f32(_flip_y_offset),
-			0,
-		},
-	)
-	// scale
-	scale_matrix := glsl.mat4Scale(
-		{
-			f32((width + stretch_x) * scale) * f32(_flip_x),
-			f32((height + stretch_y) * scale) * f32(_flip_y),
-			1,
-		},
-	)
-	return r.projection * translate_1 * rotation * translate_2 * scale_matrix
 }
 
 renderer_get_model_matrix :: proc(
