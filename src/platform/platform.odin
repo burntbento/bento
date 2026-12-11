@@ -284,6 +284,8 @@ end_frame :: proc() {
 	c := get_canvas(default_canvas)
 	present_framebufferobject(c)
 
+	renderer_flush(renderer)
+
 	if !sdl.GL_SwapWindow(window) {
 		logger(.ERROR, "Failed to swap buffers")
 	}
@@ -294,12 +296,14 @@ get_page_size :: proc() -> i32 {
 }
 
 clear_screen :: proc(color: engine.Color) {
+	renderer_flush(renderer)
 	gl_color := engine_color_to_gl_color(color)
 	gl.ClearColor(gl_color.r, gl_color.g, gl_color.b, gl_color.a)
 	gl.Clear(gl.COLOR_BUFFER_BIT)
 }
 
 draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
+	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
 	t_x, t_y, t_s := camera_translation_position(circle.position.x, circle.position.y, 1)
@@ -368,6 +372,7 @@ draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
 }
 
 draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
+	renderer_flush(renderer)
 	gl_color := engine_color_to_gl_color(color)
 
 	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
@@ -441,6 +446,7 @@ draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
 }
 
 draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
+	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
 	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
@@ -506,6 +512,7 @@ draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
 }
 
 draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
+	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
 	t_x, t_y, t_s := camera_translation_position(x1, y1, 1)
@@ -601,6 +608,11 @@ draw_sprite :: proc(
 	gl_color := engine_color_to_gl_color(color)
 	texture := get_texture(texture_handle)
 
+	if renderer.current_texture != texture.target || renderer.vertices_count + 6 > MAX_VERTICES {
+		renderer_flush(renderer)
+		renderer.current_texture = texture.target
+	}
+
 	t_x, t_y, t_s := camera_translation_position(position.x, position.y, scale)
 
 	// calculate relative position
@@ -608,6 +620,8 @@ draw_sprite :: proc(
 	v0 := f32(texture_rect.y / f64(texture.height))
 	u1 := f32((texture_rect.x + texture_rect.width) / f64(texture.width))
 	v1 := f32((texture_rect.y + texture_rect.height) / f64(texture.height))
+
+	start := renderer.vertices_count
 
 	// push vertices
 	renderer_push_vertex(
@@ -646,11 +660,8 @@ draw_sprite :: proc(
 		{gl_color.r, gl_color.g, gl_color.b, gl_color.a},
 		{u0, v1},
 	)
-	defer renderer_clear_vertices(renderer)
 
-	gl.BindTextureUnit(0, texture.target)
-
-	transformation := renderer_get_transformation_matrix(
+	model := renderer_get_model_matrix(
 		renderer^,
 		t_x,
 		t_y,
@@ -663,23 +674,14 @@ draw_sprite :: proc(
 		f64(stretch_x),
 		f64(stretch_y),
 	)
-	gl.ProgramUniformMatrix4fv(
-		renderer.shader_program.vertex_shader_program,
-		renderer.projection_location,
-		1,
-		gl.FALSE,
-		&transformation[0][0],
-	)
 
-	gl.BindVertexArray(renderer.vao)
-	gl.BindBuffer(gl.ARRAY_BUFFER, renderer.vbo)
-	gl.BufferSubData(
-		gl.ARRAY_BUFFER,
-		0,
-		renderer.vertices_count * size_of(RendererVertex),
-		&renderer.vertices_data,
-	)
-	gl.DrawArrays(gl.TRIANGLES, 0, i32(renderer.vertices_count))
+	for i in start ..< renderer.vertices_count {
+		p := renderer.vertices_data[i].position
+		p.y = -p.y
+		p = model * p
+		p.y = -p.y
+		renderer.vertices_data[i].position = p
+	}
 
 }
 
@@ -714,6 +716,7 @@ _draw_text :: proc(
 	scale: f64,
 	color: engine.Color,
 ) {
+	renderer_flush(renderer)
 
 	if text == "" do return
 
@@ -1588,6 +1591,7 @@ Renderer :: struct {
 	shader_program:      ShaderProgramPipeline,
 	projection:          glsl.mat4,
 	projection_location: i32,
+	current_texture:     u32,
 	vertices_data:       [MAX_VERTICES]RendererVertex,
 	vertices_count:      int,
 }
@@ -1712,7 +1716,7 @@ renderer_set_projection :: proc(r: ^Renderer, width: f64, height: f64) {
 
 renderer_push_vertex :: proc(r: ^Renderer, position: glsl.vec4, color: glsl.vec4, uv: glsl.vec2) {
 	count := r.vertices_count
-	if count > MAX_TRIANGLES {
+	if count + 1 > MAX_VERTICES {
 		logger(
 			.ERROR,
 			"Reached maximum triangle count of %d, current count of %s",
@@ -1772,6 +1776,73 @@ renderer_get_transformation_matrix :: proc(
 		},
 	)
 	return r.projection * translate_1 * rotation * translate_2 * scale_matrix
+}
+
+renderer_get_model_matrix :: proc(
+	r: Renderer,
+	x, y, width, height, scale: f64,
+	rotation: f32 = 0,
+	flip_x := false,
+	flip_y := false,
+	stretch_x: f64 = 0,
+	stretch_y: f64 = 0,
+) -> glsl.mat4 {
+
+	_flip_x := 1 if !flip_x else -1
+	_flip_y := 1 if !flip_y else -1
+
+	_flip_x_offset := (width) * scale if flip_x else 0
+	_flip_y_offset := (height) * scale if flip_y else 0
+
+	// translate first to origin
+	translate_1 := glsl.mat4Translate(
+		{
+			math.round_f32(f32(x + (width * scale / 2))),
+			math.round_f32(f32(y + (height * scale / 2))),
+			0,
+		},
+	)
+	// rotate around origin
+	rotation := glsl.mat4Rotate({0, 0, 1}, math.to_radians(rotation))
+	// translate to top left as position
+	translate_2 := glsl.mat4Translate(
+		{
+			f32(-(width * scale / 2)) + f32(_flip_x_offset),
+			f32(-(height * scale / 2)) + f32(_flip_y_offset),
+			0,
+		},
+	)
+	// scale
+	scale_matrix := glsl.mat4Scale(
+		{
+			f32((width + stretch_x) * scale) * f32(_flip_x),
+			f32((height + stretch_y) * scale) * f32(_flip_y),
+			1,
+		},
+	)
+	return translate_1 * rotation * translate_2 * scale_matrix
+}
+
+renderer_flush :: proc(r: ^Renderer) {
+	if r.vertices_count == 0 do return
+	defer renderer_clear_vertices(r)
+	gl.BindTextureUnit(0, r.current_texture)
+	gl.ProgramUniformMatrix4fv(
+		renderer.shader_program.vertex_shader_program,
+		renderer.projection_location,
+		1,
+		gl.FALSE,
+		&r.projection[0][0],
+	)
+	gl.BindVertexArray(renderer.vao)
+	gl.BindBuffer(gl.ARRAY_BUFFER, renderer.vbo)
+	gl.BufferSubData(
+		gl.ARRAY_BUFFER,
+		0,
+		renderer.vertices_count * size_of(RendererVertex),
+		&renderer.vertices_data,
+	)
+	gl.DrawArrays(gl.TRIANGLES, 0, i32(renderer.vertices_count))
 }
 
 renderer_clear_vertices :: proc(r: ^Renderer) {
@@ -1889,6 +1960,7 @@ destroy_all_canvas :: proc() {
 }
 
 attach_canvas :: proc(canvas: int) {
+	renderer_flush(renderer)
 	c := get_canvas(canvas)
 	attach_framebufferobject(c)
 }
@@ -1932,6 +2004,7 @@ attach_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 }
 
 detach_framebufferobject :: proc() {
+	renderer_flush(renderer)
 	// push to screen buffer
 	gl.BindFramebuffer(gl.DRAW_FRAMEBUFFER, 0)
 }
