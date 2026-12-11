@@ -337,15 +337,6 @@ draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
 	}
 	defer renderer_clear_vertices(renderer)
 
-	projection_location := gl.GetUniformLocation(
-		renderer.shader_program.vertex_shader_program,
-		"vProjection",
-	)
-	if projection_location < 0 {
-		logger(.ERROR, "Failed to find location")
-		return
-	}
-
 	gl.BindTextureUnit(0, placeholder_texture.target)
 
 	transformation := renderer_get_transformation_matrix(
@@ -358,7 +349,7 @@ draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
-		projection_location,
+		renderer.projection_location,
 		1,
 		gl.FALSE,
 		&transformation[0][0],
@@ -419,14 +410,6 @@ draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
 	)
 	defer renderer_clear_vertices(renderer)
 
-	projection_location := gl.GetUniformLocation(
-		renderer.shader_program.vertex_shader_program,
-		"vProjection",
-	)
-	if projection_location < 0 {
-		logger(.ERROR, "Failed to find location")
-		return
-	}
 
 	gl.BindTextureUnit(0, placeholder_texture.target)
 
@@ -440,7 +423,7 @@ draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
-		projection_location,
+		renderer.projection_location,
 		1,
 		gl.FALSE,
 		&transformation[0][0],
@@ -488,14 +471,6 @@ draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
 	)
 	defer renderer_clear_vertices(renderer)
 
-	projection_location := gl.GetUniformLocation(
-		renderer.shader_program.vertex_shader_program,
-		"vProjection",
-	)
-	if projection_location < 0 {
-		logger(.ERROR, "Failed to find location")
-		return
-	}
 	gl.BindTextureUnit(0, placeholder_texture.target)
 
 	transformation := renderer_get_transformation_matrix(
@@ -508,7 +483,7 @@ draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
-		projection_location,
+		renderer.projection_location,
 		1,
 		gl.FALSE,
 		&transformation[0][0],
@@ -558,14 +533,6 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 	)
 	defer renderer_clear_vertices(renderer)
 
-	projection_location := gl.GetUniformLocation(
-		renderer.shader_program.vertex_shader_program,
-		"vProjection",
-	)
-	if projection_location < 0 {
-		logger(.ERROR, "Failed to find location")
-		return
-	}
 	gl.BindTextureUnit(0, placeholder_texture.target)
 
 	transformation := renderer_get_transformation_matrix(
@@ -578,7 +545,7 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
-		projection_location,
+		renderer.projection_location,
 		1,
 		gl.FALSE,
 		&transformation[0][0],
@@ -681,15 +648,6 @@ draw_sprite :: proc(
 	)
 	defer renderer_clear_vertices(renderer)
 
-	projection_location := gl.GetUniformLocation(
-		renderer.shader_program.vertex_shader_program,
-		"vProjection",
-	)
-	if projection_location < 0 {
-		logger(.ERROR, "Failed to find location")
-		return
-	}
-
 	gl.BindTextureUnit(0, texture.target)
 
 	transformation := renderer_get_transformation_matrix(
@@ -707,7 +665,7 @@ draw_sprite :: proc(
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
-		projection_location,
+		renderer.projection_location,
 		1,
 		gl.FALSE,
 		&transformation[0][0],
@@ -1625,12 +1583,13 @@ ShaderProgramPipeline :: struct {
 }
 
 Renderer :: struct {
-	vao:            u32,
-	vbo:            u32,
-	shader_program: ShaderProgramPipeline,
-	projection:     glsl.mat4,
-	vertices_data:  [MAX_VERTICES]RendererVertex,
-	vertices_count: int,
+	vao:                 u32,
+	vbo:                 u32,
+	shader_program:      ShaderProgramPipeline,
+	projection:          glsl.mat4,
+	projection_location: i32,
+	vertices_data:       [MAX_VERTICES]RendererVertex,
+	vertices_count:      int,
 }
 
 renderer_init :: proc() -> ^Renderer {
@@ -1733,6 +1692,16 @@ renderer_init :: proc() -> ^Renderer {
 
 	gl.Enable(gl.BLEND)
 	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+
+
+	r.projection_location = gl.GetUniformLocation(
+		r.shader_program.vertex_shader_program,
+		"vProjection",
+	)
+	if r.projection_location < 0 {
+		logger(.ERROR, "Failed to find location")
+		return r
+	}
 
 	return r
 }
