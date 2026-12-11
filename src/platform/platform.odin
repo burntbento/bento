@@ -583,11 +583,14 @@ draw_arc :: proc(
 }
 
 set_clip_rect :: proc(rect: engine.Rect) {
-	logger(.ERROR, "NOT IMPLEMENTED")
+	renderer_flush(renderer)
+	gl.Enable(gl.SCISSOR_TEST)
+	gl.Scissor(rect.x, f64(window_height) - (rect.y + rect.height), rect.width, rect.height)
 }
 
 end_clip_rect :: proc() {
-	logger(.ERROR, "NOT IMPLEMENTED")
+	renderer_flush(renderer)
+	gl.Disable(gl.SCISSOR_TEST)
 }
 
 // NOTE: i added stretch_x and stretch_y so that you can flex and fit tiles together
