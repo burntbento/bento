@@ -676,13 +676,20 @@ draw_sprite :: proc(
 	)
 
 	for i in start ..< renderer.vertices_count {
-		p := renderer.vertices_data[i].position
-		p.y = -p.y
-		p = model * p
-		p.y = -p.y
-		renderer.vertices_data[i].position = p
+		renderer.vertices_data[i].position = apply_model_matrix(
+			model,
+			renderer.vertices_data[i].position,
+		)
 	}
 
+}
+
+apply_model_matrix :: proc(model: glsl.mat4, position: [4]f32) -> [4]f32 {
+	p := position
+	p.y = -p.y
+	p = model * p
+	p.y = -p.y
+	return p
 }
 
 @(private)
