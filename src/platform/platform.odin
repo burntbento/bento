@@ -583,11 +583,20 @@ draw_arc :: proc(
 }
 
 set_clip_rect :: proc(rect: engine.Rect) {
-	logger(.ERROR, "NOT IMPLEMENTED")
+	renderer_flush(renderer)
+	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
+	gl.Enable(gl.SCISSOR_TEST)
+	gl.Scissor(
+		i32(t_x),
+		i32(f64(window_height) - (t_y + rect.height * t_s)),
+		i32(rect.width * t_s),
+		i32(rect.height * t_s),
+	)
 }
 
 end_clip_rect :: proc() {
-	logger(.ERROR, "NOT IMPLEMENTED")
+	renderer_flush(renderer)
+	gl.Disable(gl.SCISSOR_TEST)
 }
 
 // NOTE: i added stretch_x and stretch_y so that you can flex and fit tiles together
