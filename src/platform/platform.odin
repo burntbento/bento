@@ -191,6 +191,7 @@ init :: proc(config: engine.PlatformConfig) {
 		panic("initialisation error: failed to create window")
 	}
 
+
 	// blocks until window is set
 	if !sdl.SyncWindow(window) {
 		logger(.ERROR, "SDL failed to sync window: %s", sdl.GetError())
@@ -259,6 +260,9 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_debug_font(debug_font_size)
+
+	// default window icon
+	set_window_icon("assets/bento.png")
 
 }
 
@@ -1017,6 +1021,9 @@ shutdown :: proc() {
 
 	// destory fonts
 	destroy_all_fonts()
+
+	// destroy window icon
+	destroy_window_icon()
 
 	// shutdown audio
 	sdl.CloseAudioDevice(audio_device)
@@ -2308,4 +2315,29 @@ present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 	)
 }
 
-// -- Desktop Icon -- //
+// -- Window Icon -- //
+
+window_icon: ^sdl.Surface
+
+set_window_icon :: proc(path: string) {
+	destroy_window_icon()
+
+	if window_icon != nil {
+		sdl.DestroySurface(window_icon)
+		window_icon = nil
+	}
+
+	cpath := strings.clone_to_cstring(path, context.temp_allocator)
+	icon := sdl.LoadSurface(cpath)
+	if !sdl.SetWindowIcon(window, icon) {
+		logger(.ERROR, "Failed to set icon")
+		sdl.DestroySurface(icon)
+	}
+}
+
+destroy_window_icon :: proc() {
+	if window_icon != nil {
+		sdl.DestroySurface(window_icon)
+		window_icon = nil
+	}
+}

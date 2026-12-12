@@ -65,6 +65,7 @@ init :: proc(platform: ^engine.Platform) {
 		panic("failed to load retro_cats")
 	}
 
+
 	// init animation state
 	animation = engine.animation_new(texture_w, texture_h)
 	engine.animation_add(animation, "idle", 0, 0, 20, 0.1, true)
