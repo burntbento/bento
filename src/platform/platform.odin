@@ -781,22 +781,24 @@ _draw_text :: proc(
 	conv_surface := sdl.ConvertSurface(text_surface, sdl.PixelFormat.RGBA32)
 	defer sdl.DestroySurface(conv_surface)
 
-	font_texture_resize(int(conv_surface.w), int(conv_surface.h))
-	gl.TextureSubImage2D(
-		font_texture.target,
-		0,
-		0,
-		0,
-		conv_surface.w,
-		conv_surface.h,
-		gl.RGBA,
-		gl.UNSIGNED_BYTE,
-		conv_surface.pixels,
-	)
-	gl.GenerateTextureMipmap(font_texture.target)
+	if font_texture.width != int(conv_surface.w) || font_texture.height != int(conv_surface.h) {
+		font_texture_resize(int(conv_surface.w), int(conv_surface.h))
+		gl.TextureSubImage2D(
+			font_texture.target,
+			0,
+			0,
+			0,
+			conv_surface.w,
+			conv_surface.h,
+			gl.RGBA,
+			gl.UNSIGNED_BYTE,
+			conv_surface.pixels,
+		)
+		gl.GenerateTextureMipmap(font_texture.target)
 
-	textures[font_texture_handle].width = int(conv_surface.w)
-	textures[font_texture_handle].height = int(conv_surface.h)
+		textures[font_texture_handle].width = int(conv_surface.w)
+		textures[font_texture_handle].height = int(conv_surface.h)
+	}
 
 	draw_sprite(
 		position,
@@ -2305,3 +2307,5 @@ present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 		0,
 	)
 }
+
+// -- Desktop Icon -- //
