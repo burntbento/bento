@@ -6,6 +6,12 @@ ScaleMode :: enum {
 	PIXELART,
 }
 
+SwapInterval :: enum {
+	ADAPTIVE_SYNC,
+	IMMEDIATE,
+	VSYNC,
+}
+
 // PlatformConfig is used to set settings of platform layer
 PlatformConfig :: struct {
 	title:         string,
@@ -15,6 +21,9 @@ PlatformConfig :: struct {
 
 	// scale mode
 	scale_mode:    ScaleMode,
+
+	// swap interval
+	swap_interval: SwapInterval,
 
 	// storage
 	org:           string,
