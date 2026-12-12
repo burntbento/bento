@@ -75,6 +75,7 @@ main :: proc() {
 		fullscreen    = false,
 		scale_mode    = .NEAREST,
 		logging_level = .VERBOSE,
+		swap_interval = .ADAPTIVE_SYNC,
 	}
 
 	game_data := execute.Game {

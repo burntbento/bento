@@ -79,6 +79,7 @@ PlatformConfig :: struct {
 	window_width:  c.int,
 	window_height: c.int,
 	flags:         sdl.WindowFlags,
+	swap_interval: engine.SwapInterval,
 	org:           cstring, // for storage api
 	app:           cstring, // for storage api
 	scale_mode:    i32,
@@ -143,6 +144,9 @@ platform_config_new :: proc(
 		p_config.scale_mode = gl.LINEAR
 
 	}
+
+	p_config.swap_interval = config.swap_interval
+
 
 	// set allocator
 	p_config._allocator = allocator
@@ -220,7 +224,7 @@ init :: proc(config: engine.PlatformConfig) {
 	}
 
 	// vsync, should allow to customise later
-	sdl.GL_SetSwapInterval(1)
+	set_swap_interval(platform_config.swap_interval)
 
 	version := gl.GetString(gl.VERSION)
 	logger(.DEBUG, "OpenGL Version: %s", version)
@@ -691,6 +695,32 @@ draw_sprite :: proc(
 		)
 	}
 
+}
+
+set_swap_interval :: proc(swap_interval: engine.SwapInterval) {
+
+	// convert to sdl mapping
+	swap := c.int(swap_interval) - 1
+
+	if !sdl.GL_SetSwapInterval(swap) {
+		logger(.ERROR, "Failed to set swap interval: %d %s", swap, sdl.GetError())
+		if !sdl.GL_SetSwapInterval(1) {
+			swap = 1
+			logger(.ERROR, "Failed to set fallback swap interval: %s", sdl.GetError())
+		}
+	}
+
+	info := ""
+	switch engine.SwapInterval(swap + 1) {
+	case .ADAPTIVE_SYNC:
+		info = "ADAPTIVE_SYNC"
+	case .IMMEDIATE:
+		info = "IMMEDIATE"
+	case .VSYNC:
+		info = "VSYNC"
+	}
+
+	logger(.DEBUG, "Set swap interval to %s", info)
 }
 
 apply_model_matrix :: proc(model: glsl.mat4, position: [4]f32) -> [4]f32 {
