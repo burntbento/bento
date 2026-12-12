@@ -54,6 +54,7 @@ Platform :: struct {
 	create_canvas:          proc() -> int,
 	get_canvas_info:        proc(canvas_handle: int) -> CanvasInfo,
 	get_canvas_dimensions:  proc(canvas_handle: int) -> (width: int, height: int),
+	set_swap_interval:      proc(swap_interval: SwapInterval),
 
 	// audio
 	is_sound_playing:       proc(handle: int) -> bool,

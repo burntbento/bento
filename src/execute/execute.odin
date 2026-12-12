@@ -55,6 +55,7 @@ engine_run :: proc(game_data: ^Game) {
 		create_canvas          = platform.create_canvas,
 		get_canvas_info        = platform.get_canvas_info,
 		get_canvas_dimensions  = platform.get_canvas_dimensions,
+		set_swap_interval      = platform.set_swap_interval,
 		destroy_all_sounds     = platform.destroy_all_sounds,
 		load_sound             = platform.load_sound,
 		play_sound             = platform.play_sound,
