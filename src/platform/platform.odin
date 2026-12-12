@@ -2322,11 +2322,6 @@ window_icon: ^sdl.Surface
 set_window_icon :: proc(path: string) {
 	destroy_window_icon()
 
-	if window_icon != nil {
-		sdl.DestroySurface(window_icon)
-		window_icon = nil
-	}
-
 	cpath := strings.clone_to_cstring(path, context.temp_allocator)
 	icon := sdl.LoadSurface(cpath)
 	if !sdl.SetWindowIcon(window, icon) {
