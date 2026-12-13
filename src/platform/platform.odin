@@ -68,6 +68,9 @@ fonts: [dynamic]^ttf.Font // dynamic array of ttf fonts
 font_texture_handle: int
 text_engine: ^ttf.TextEngine // pointer to sdl text engine
 
+// icon
+DEFAULT_ICON_PATH :: "assets/bento.png"
+
 DEADZONE: f64
 
 NUM_CIRCLE_SEGMENTS :: 48
@@ -191,6 +194,8 @@ init :: proc(config: engine.PlatformConfig) {
 		panic("initialisation error: failed to create window")
 	}
 
+	// default window icon
+	set_window_icon(DEFAULT_ICON_PATH)
 
 	// blocks until window is set
 	if !sdl.SyncWindow(window) {
@@ -261,8 +266,6 @@ init :: proc(config: engine.PlatformConfig) {
 
 	debug_font_handle = load_debug_font(debug_font_size)
 
-	// default window icon
-	set_window_icon("assets/bento.png")
 
 }
 
