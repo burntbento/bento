@@ -1025,9 +1025,6 @@ shutdown :: proc() {
 	// destory fonts
 	destroy_all_fonts()
 
-	// destroy window icon
-	destroy_window_icon()
-
 	// shutdown audio
 	sdl.CloseAudioDevice(audio_device)
 
@@ -2320,22 +2317,13 @@ present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 
 // -- Window Icon -- //
 
-window_icon: ^sdl.Surface
 
 set_window_icon :: proc(path: string) {
-	destroy_window_icon()
-
 	cpath := strings.clone_to_cstring(path, context.temp_allocator)
 	icon := sdl.LoadSurface(cpath)
+	defer sdl.DestroySurface(icon)
 	if !sdl.SetWindowIcon(window, icon) {
 		logger(.ERROR, "Failed to set icon")
 		sdl.DestroySurface(icon)
-	}
-}
-
-destroy_window_icon :: proc() {
-	if window_icon != nil {
-		sdl.DestroySurface(window_icon)
-		window_icon = nil
 	}
 }
