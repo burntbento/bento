@@ -68,6 +68,9 @@ fonts: [dynamic]^ttf.Font // dynamic array of ttf fonts
 font_texture_handle: int
 text_engine: ^ttf.TextEngine // pointer to sdl text engine
 
+// icon
+DEFAULT_ICON_PATH :: "assets/desktop.png"
+
 DEADZONE: f64
 
 NUM_CIRCLE_SEGMENTS :: 48
@@ -191,6 +194,9 @@ init :: proc(config: engine.PlatformConfig) {
 		panic("initialisation error: failed to create window")
 	}
 
+	// default window icon
+	set_window_icon(DEFAULT_ICON_PATH)
+
 	// blocks until window is set
 	if !sdl.SyncWindow(window) {
 		logger(.ERROR, "SDL failed to sync window: %s", sdl.GetError())
@@ -259,6 +265,7 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_debug_font(debug_font_size)
+
 
 }
 
@@ -2308,4 +2315,15 @@ present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 	)
 }
 
-// -- Desktop Icon -- //
+// -- Window Icon -- //
+
+
+set_window_icon :: proc(path: string) {
+	cpath := strings.clone_to_cstring(path, context.temp_allocator)
+	icon := sdl.LoadSurface(cpath)
+	defer sdl.DestroySurface(icon)
+	if !sdl.SetWindowIcon(window, icon) {
+		logger(.ERROR, "Failed to set icon")
+		sdl.DestroySurface(icon)
+	}
+}
