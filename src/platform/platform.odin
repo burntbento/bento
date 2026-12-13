@@ -69,7 +69,7 @@ font_texture_handle: int
 text_engine: ^ttf.TextEngine // pointer to sdl text engine
 
 // icon
-DEFAULT_ICON_PATH :: "assets/bento.png"
+DEFAULT_ICON_PATH :: "assets/desktop.png"
 
 DEADZONE: f64
 
