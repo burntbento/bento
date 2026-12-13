@@ -790,22 +790,22 @@ _draw_text :: proc(
 
 	if font_texture.width != int(conv_surface.w) || font_texture.height != int(conv_surface.h) {
 		font_texture_resize(int(conv_surface.w), int(conv_surface.h))
-		gl.TextureSubImage2D(
-			font_texture.target,
-			0,
-			0,
-			0,
-			conv_surface.w,
-			conv_surface.h,
-			gl.RGBA,
-			gl.UNSIGNED_BYTE,
-			conv_surface.pixels,
-		)
-		gl.GenerateTextureMipmap(font_texture.target)
-
-		textures[font_texture_handle].width = int(conv_surface.w)
-		textures[font_texture_handle].height = int(conv_surface.h)
 	}
+	gl.TextureSubImage2D(
+		font_texture.target,
+		0,
+		0,
+		0,
+		conv_surface.w,
+		conv_surface.h,
+		gl.RGBA,
+		gl.UNSIGNED_BYTE,
+		conv_surface.pixels,
+	)
+	gl.GenerateTextureMipmap(font_texture.target)
+
+	textures[font_texture_handle].width = int(conv_surface.w)
+	textures[font_texture_handle].height = int(conv_surface.h)
 
 	draw_sprite(
 		position,
