@@ -1,7 +1,7 @@
 package engine
 
 // render comand buffer structure
-MAXCOMMANDS :: 2048
+MAXCOMMANDS :: 4096
 
 // render command types
 RenderCommandPresentCanvas :: struct {
@@ -119,7 +119,10 @@ RenderCommandBuffer :: struct {
 // pushes commands to the cmd buffer
 @(private)
 cmd_push :: proc(cmdbuf: ^RenderCommandBuffer, cmd: RenderCommand) {
-	if cmdbuf.count >= MAXCOMMANDS do return
+	if cmdbuf.count >= MAXCOMMANDS {
+		engine_game_state.platform.logger(.ERROR, "Reached max render commands: %d", MAXCOMMANDS)
+		return
+	}
 	cmdbuf.commands[cmdbuf.count] = cmd
 	cmdbuf.count += 1
 }
