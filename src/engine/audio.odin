@@ -1,12 +1,10 @@
 package engine
 
+import "core:mem"
 import "core:strings"
 
 @(private)
 AUDIO_MAX_SOUNDS :: 128
-
-@(private)
-AUDIO_HASH_MAP_EXP :: 10
 
 @(private)
 AudioAsset :: struct {
@@ -23,8 +21,9 @@ AudioClip :: struct {
 }
 
 AudioSettings :: struct {
-	loop:   bool,
-	volume: f64,
+	loop:      bool,
+	volume:    f64,
+	allocator: mem.Allocator,
 }
 
 Sound :: struct {
@@ -40,6 +39,23 @@ AudioSystem :: struct {
 }
 
 audio_system: ^AudioSystem
+
+audio_new_settings :: proc(
+	volume: f64,
+	loop := true,
+	allocator := context.allocator,
+) -> ^AudioSettings {
+	settings := new(AudioSettings, allocator)
+	settings.loop = loop
+	settings.volume = volume
+	settings.allocator = allocator
+	return settings
+}
+
+audio_settings_destroy :: proc(audio_settings: ^AudioSettings) {
+	allocator := audio_settings.allocator
+	free(audio_settings, allocator)
+}
 
 audio_init :: proc(allocator := context.allocator) {
 	audio_system = new(AudioSystem, allocator)
