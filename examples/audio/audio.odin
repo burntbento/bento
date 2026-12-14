@@ -83,9 +83,7 @@ init :: proc(platform: ^engine.Platform) {
 	// music
 	music = engine.audio_load("examples/audio/journey.wav")
 
-	music_settings = new(engine.AudioSettings)
-	music_settings.loop = true
-	music_settings.volume = 0.8
+	music_settings = engine.audio_settings_new(0.8, true, state.global_allocator)
 
 	music_handle = engine.audio_play(music, music_settings)
 	music_state = true
@@ -133,7 +131,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 
 shutdown :: proc() {
 	// free music settings
-	free(music_settings)
+	engine.audio_settings_destroy(music_settings)
 
 	// free sounds
 	state.platform.destroy_all_sounds()
