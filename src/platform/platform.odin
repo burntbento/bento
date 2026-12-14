@@ -64,8 +64,7 @@ debug_font_data := #load("../../assets/fonts/1980v23P01.ttf")
 debug_font_handle: int
 debug_font_size :: 16
 
-fonts: [dynamic]^ttf.Font // dynamic array of ttf fonts
-font_texture_handle: int
+fonts: [dynamic]FontAtlas // dynamic array of ttf fonts
 text_engine: ^ttf.TextEngine // pointer to sdl text engine
 
 // icon
@@ -240,9 +239,6 @@ init :: proc(config: engine.PlatformConfig) {
 
 	// create placeholder texture
 	create_placeholder_texture()
-
-	// create font texture
-	create_font_texture(window_width, window_height)
 
 	// framebuffer
 	default_canvas = create_canvas()
@@ -741,7 +737,8 @@ apply_model_matrix :: proc(model: glsl.mat4, position: [4]f32) -> [4]f32 {
 @(private)
 _measure_text :: proc(font_handle: int, text: string) -> (int, int) {
 	w, h: c.int
-	if !ttf.GetStringSize(fonts[font_handle], raw_data(text), len(text), &w, &h) {
+	_font := fonts[font_handle]
+	if !ttf.GetStringSize(_font.font, raw_data(text), len(text), &w, &h) {
 		return 0, 0
 	}
 	return int(w), int(h)
@@ -769,57 +766,34 @@ _draw_text :: proc(
 	scale: f64,
 	color: engine.Color,
 ) {
-	renderer_flush(renderer)
 
-	if text == "" do return
+	font_atlas := fonts[font_handle]
+	x, y := position.x, position.y
+	for r in text {
+		if r == '\n' {
+			x = position.x
+			y += f64(font_atlas.height) * scale
+			continue
+		}
 
-	font := get_font(font_handle)
-	font_texture := get_texture(font_texture_handle)
+		if r < FIRST || r > LAST do continue
 
-	text_surface := ttf.RenderText_Blended_Wrapped(
-		font,
-		raw_data(text),
-		len(text),
-		{color.r, color.g, color.b, color.a},
-		0,
-	)
-	defer sdl.DestroySurface(text_surface)
-
-	conv_surface := sdl.ConvertSurface(text_surface, sdl.PixelFormat.RGBA32)
-	defer sdl.DestroySurface(conv_surface)
-
-	if font_texture.width != int(conv_surface.w) || font_texture.height != int(conv_surface.h) {
-		font_texture_resize(int(conv_surface.w), int(conv_surface.h))
+		g := font_atlas.glyphs[r - FIRST]
+		draw_sprite(
+			{x, y},
+			scale,
+			0,
+			{0, 0},
+			font_atlas.texture_handle,
+			g.rect,
+			color,
+			false,
+			false,
+			0,
+			0,
+		)
+		x += f64(g.advance) * scale
 	}
-	gl.TextureSubImage2D(
-		font_texture.target,
-		0,
-		0,
-		0,
-		conv_surface.w,
-		conv_surface.h,
-		gl.RGBA,
-		gl.UNSIGNED_BYTE,
-		conv_surface.pixels,
-	)
-	gl.GenerateTextureMipmap(font_texture.target)
-
-	textures[font_texture_handle].width = int(conv_surface.w)
-	textures[font_texture_handle].height = int(conv_surface.h)
-
-	draw_sprite(
-		position,
-		scale,
-		0,
-		engine.vector2(0, 0),
-		font_texture_handle,
-		engine.rect(0, 0, f64(conv_surface.w), f64(conv_surface.h)),
-		engine.WHITE,
-		false,
-		false,
-		0,
-		0,
-	)
 }
 
 
@@ -941,24 +915,9 @@ get_font :: proc(font_handle: int) -> ^ttf.Font {
 		return nil
 	}
 	font := fonts[font_handle]
-	return font
+	return font.font
 }
 
-create_font_texture :: proc(width, height: int) {
-	target: u32
-	initialise_texture_target(&target, width, height)
-	append(
-		&textures,
-		RendererTexture{target = target, width = width, height = height, channels = 4, bpp = 0},
-	)
-	font_texture_handle = len(textures) - 1
-}
-
-font_texture_resize :: proc(width, height: int) {
-	font_texture := get_texture(font_texture_handle)
-	gl.DeleteTextures(1, &font_texture.target)
-	initialise_texture_target(&font_texture.target, width, height)
-}
 
 create_texture :: proc(width, height, channels, bpp: int, data: ^u32) -> int {
 	target: u32
@@ -1002,7 +961,7 @@ destroy_all_textures :: proc() {
 
 destroy_all_fonts :: proc() {
 	for font in fonts {
-		ttf.CloseFont(font)
+		ttf.CloseFont(font.font)
 	}
 	delete(fonts)
 }
@@ -1689,6 +1648,22 @@ is_sound_playing :: proc(handle: int) -> bool {
 }
 
 // fonts
+
+FIRST :: 32
+LAST :: 126
+
+Glyph :: struct {
+	rect:    engine.Rect,
+	advance: int,
+}
+
+FontAtlas :: struct {
+	texture_handle: int,
+	font:           ^ttf.Font,
+	height:         int,
+	glyphs:         [LAST - FIRST + 1]Glyph,
+}
+
 load_font :: proc(path: string, size: f32) -> int {
 	cpath := strings.clone_to_cstring(path)
 	defer delete(cpath)
@@ -1697,8 +1672,53 @@ load_font :: proc(path: string, size: f32) -> int {
 		logger(.ERROR, "SDL could not load font: %s", sdl.GetError())
 		return -1
 	}
-	append(&fonts, font)
+
+	font_atlas := _create_font_atlas(font)
+	append(&fonts, font_atlas)
 	return len(fonts) - 1
+}
+
+_create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
+	SIZE :: 512
+	atlas := sdl.CreateSurface(SIZE, SIZE, sdl.PixelFormat.RGBA32)
+	defer sdl.DestroySurface(atlas)
+
+	font_atlas: FontAtlas
+	font_atlas.height = int(ttf.GetFontHeight(font))
+	font_atlas.font = font
+
+	x: int
+	y: int
+	row_h: int
+	for ch in FIRST ..= LAST {
+		glyph := ttf.RenderGlyph_Blended(font, u32(ch), {255, 255, 255, 255})
+		if glyph == nil {
+			logger(.ERROR, "Failed to create glyph %d: Error: %s", ch, sdl.GetError())
+			continue
+		}
+		defer sdl.DestroySurface(glyph)
+
+		if x + int(glyph.w) > SIZE {
+			x = 0
+			y += row_h + 1
+			row_h = 0
+		}
+		sdl.SetSurfaceBlendMode(glyph, sdl.BLENDMODE_NONE)
+		dst := sdl.Rect{i32(x), i32(y), glyph.w, glyph.h}
+		sdl.BlitSurface(glyph, nil, atlas, &dst)
+
+		adv: i32
+		ttf.GetGlyphMetrics(font, u32(ch), nil, nil, nil, nil, &adv)
+		font_atlas.glyphs[ch - FIRST] = {
+			engine.rect(f64(x), f64(y), f64(glyph.w), f64(glyph.h)),
+			int(adv),
+		}
+
+		x += int(glyph.w) + 1
+		row_h = math.max(row_h, int(glyph.h))
+	}
+	font_atlas.texture_handle = create_texture(SIZE, SIZE, 4, 4, cast(^u32)atlas.pixels)
+	return font_atlas
 }
 
 @(private)
@@ -1715,7 +1735,8 @@ load_debug_font :: proc(size: f32) -> int {
 		return -1
 	}
 	logger(.DEBUG, "Loaded debug font successfully")
-	append(&fonts, font)
+	atlas := _create_font_atlas(font)
+	append(&fonts, atlas)
 	return len(fonts) - 1
 }
 
