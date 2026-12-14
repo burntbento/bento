@@ -36,11 +36,12 @@ AudioSystem :: struct {
 	sounds:      [AUDIO_MAX_SOUNDS]Sound,
 	assets:      map[string]AudioAsset,
 	sound_count: int,
+	allocator:   mem.Allocator,
 }
 
 audio_system: ^AudioSystem
 
-audio_new_settings :: proc(
+audio_settings_new :: proc(
 	volume: f64,
 	loop := true,
 	allocator := context.allocator,
@@ -60,6 +61,7 @@ audio_settings_destroy :: proc(audio_settings: ^AudioSettings) {
 audio_init :: proc(allocator := context.allocator) {
 	audio_system = new(AudioSystem, allocator)
 	audio_system.assets = make(map[string]AudioAsset, allocator)
+	audio_system.allocator = allocator
 	reserve(&audio_system.assets, AUDIO_MAX_SOUNDS)
 }
 
@@ -110,7 +112,8 @@ audio_update :: proc() {
 	}
 }
 
-audio_shutdown :: proc(allocator := context.allocator) {
+audio_shutdown :: proc() {
+	allocator := audio_system.allocator
 	for _, asset in audio_system.assets {
 		if asset.data {
 			engine_game_state.platform.free_mem(asset.buffer)

@@ -83,7 +83,7 @@ init :: proc(platform: ^engine.Platform) {
 	// music
 	music = engine.audio_load("examples/audio/journey.wav")
 
-	music_settings = engine.audio_new_settings(0.8, true, state.global_allocator)
+	music_settings = engine.audio_settings_new(0.8, true, state.global_allocator)
 
 	music_handle = engine.audio_play(music, music_settings)
 	music_state = true
