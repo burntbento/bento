@@ -772,7 +772,7 @@ _draw_text :: proc(
 	for r in text {
 		if r == '\n' {
 			x = position.x
-			y += f64(font_atlas.height) * scale
+			y += f64(font_atlas.line_skip) * scale
 			continue
 		}
 
@@ -1660,6 +1660,7 @@ Glyph :: struct {
 FontAtlas :: struct {
 	texture_handle: int,
 	font:           ^ttf.Font,
+	line_skip:      int,
 	height:         int,
 	glyphs:         [LAST - FIRST + 1]Glyph,
 }
@@ -1684,6 +1685,7 @@ _create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
 	defer sdl.DestroySurface(atlas)
 
 	font_atlas: FontAtlas
+	font_atlas.line_skip = int(ttf.GetFontLineSkip(font))
 	font_atlas.height = int(ttf.GetFontHeight(font))
 	font_atlas.font = font
 
