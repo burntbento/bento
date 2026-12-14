@@ -775,16 +775,16 @@ _draw_text :: proc(
 			continue
 		}
 
-		if r < FIRST || r > LAST do continue
+		if r < GLYPH_FIRST || r > GLYPH_LAST do continue
 
-		g := font_atlas.glyphs[r - FIRST]
+		g := font_atlas.glyphs[r - GLYPH_FIRST]
 		draw_sprite(
 			{x, y},
 			scale,
 			0,
 			{0, 0},
 			font_atlas.texture_handle,
-			g.rect,
+			g.src,
 			color,
 			false,
 			false,
@@ -1648,20 +1648,22 @@ is_sound_playing :: proc(handle: int) -> bool {
 
 // fonts
 
-FIRST :: 32
-LAST :: 126
+GLYPH_FIRST :: 32
+GLYPH_LAST :: 126
 
+@(private)
 Glyph :: struct {
-	rect:    engine.Rect,
+	src:     engine.Rect,
 	advance: int,
 }
 
+@(private)
 FontAtlas :: struct {
 	texture_handle: int,
 	font:           ^ttf.Font,
 	line_skip:      int,
 	height:         int,
-	glyphs:         [LAST - FIRST + 1]Glyph,
+	glyphs:         [GLYPH_LAST - GLYPH_FIRST + 1]Glyph,
 }
 
 load_font :: proc(path: string, size: f32) -> int {
@@ -1691,7 +1693,7 @@ _create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
 	x: int
 	y: int
 	row_h: int
-	for ch in FIRST ..= LAST {
+	for ch in GLYPH_FIRST ..= GLYPH_LAST {
 		glyph := ttf.RenderGlyph_Blended(font, u32(ch), {255, 255, 255, 255})
 		if glyph == nil {
 			logger(.ERROR, "Failed to create glyph %d: Error: %s", ch, sdl.GetError())
@@ -1710,7 +1712,7 @@ _create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
 
 		adv: i32
 		ttf.GetGlyphMetrics(font, u32(ch), nil, nil, nil, nil, &adv)
-		font_atlas.glyphs[ch - FIRST] = {
+		font_atlas.glyphs[ch - GLYPH_FIRST] = {
 			engine.rect(f64(x), f64(y), f64(glyph.w), f64(glyph.h)),
 			int(adv),
 		}
