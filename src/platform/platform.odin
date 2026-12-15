@@ -766,7 +766,7 @@ _draw_text :: proc(
 	scale: f64,
 	color: engine.Color,
 ) {
-	font_atlas := get_font(font_handle)
+	font_atlas := _get_font(font_handle)
 	x, y := position.x, position.y
 	for r in text {
 		if r == '\n' {
@@ -907,7 +907,8 @@ get_texture :: proc(texture_handle: int) -> RendererTexture {
 	return texture
 }
 
-get_font :: proc(font_handle: int) -> FontAtlas {
+@(private)
+_get_font :: proc(font_handle: int) -> FontAtlas {
 	if font_handle < 0 || font_handle > len(fonts) - 1 {
 		logger(.ERROR, "Failed to get font from handle: %d", font_handle)
 		// TODO: replace with placeholder
