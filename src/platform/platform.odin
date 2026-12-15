@@ -261,8 +261,6 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_font_from_mem(debug_font_data, debug_font_size)
-
-
 }
 
 get_canvas_info :: proc(canvas_handle: int) -> engine.CanvasInfo {
