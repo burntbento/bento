@@ -79,7 +79,8 @@ Platform :: struct {
 
 	// fonts
 	destroy_all_fonts:      proc(),
-	load_font:              proc(path: string, size: f32) -> int,
+	load_font_from_path:    proc(path: string, size: f32) -> int,
+	load_font_from_mem:     proc(data: []u8, size: f32) -> int,
 	measure_text:           proc(font_handle: int, text: string) -> (width: int, height: int),
 
 	// text input

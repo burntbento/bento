@@ -14,7 +14,7 @@ load_font :: proc(path: string, size: f32) -> int {
 		delete(key)
 		return handle
 	}
-	font := engine_game_state.platform.load_font(path, size)
+	font := engine_game_state.platform.load_font_from_path(path, size)
 	engine_game_state.asset_cache.font_cache[key] = font
 	return font
 }

@@ -260,7 +260,7 @@ init :: proc(config: engine.PlatformConfig) {
 	text_engine = ttf.CreateSurfaceTextEngine()
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
-	debug_font_handle = load_debug_font(debug_font_size)
+	debug_font_handle = load_font_from_mem(debug_font_data, debug_font_size)
 
 
 }
@@ -1667,7 +1667,7 @@ FontAtlas :: struct {
 	glyphs:         [GLYPH_LAST - GLYPH_FIRST + 1]Glyph,
 }
 
-load_font :: proc(path: string, size: f32) -> int {
+load_font_from_path :: proc(path: string, size: f32) -> int {
 	cpath := strings.clone_to_cstring(path)
 	defer delete(cpath)
 	font := ttf.OpenFont(cpath, size)
@@ -1681,8 +1681,11 @@ load_font :: proc(path: string, size: f32) -> int {
 	return len(fonts) - 1
 }
 
+@(private)
 _create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
+
 	SIZE :: 512
+
 	atlas := sdl.CreateSurface(SIZE, SIZE, sdl.PixelFormat.RGBA32)
 	defer sdl.DestroySurface(atlas)
 
@@ -1725,9 +1728,8 @@ _create_font_atlas :: proc(font: ^ttf.Font) -> FontAtlas {
 	return font_atlas
 }
 
-@(private)
-load_debug_font :: proc(size: f32) -> int {
-	io := sdl.IOFromConstMem(&debug_font_data[0], len(debug_font_data))
+load_font_from_mem :: proc(data: []u8, size: f32) -> int {
+	io := sdl.IOFromConstMem(&data[0], len(data))
 	if io == nil {
 		logger(.ERROR, "Failed to create io stream")
 		return -1
