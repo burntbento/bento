@@ -2371,7 +2371,7 @@ create_cursor :: proc(
 	scale_mode := engine.ScaleMode.LINEAR,
 ) -> int {
 	cpath := strings.clone_to_cstring(path, allocator = context.temp_allocator)
-	img, err := engine.load_png_image(cpath)
+	img, err := engine.load_image(cpath)
 	if err != nil {
 		logger(.ERROR, "Failed to load cursor image: %s", engine.fmt_error(err))
 		return -1
