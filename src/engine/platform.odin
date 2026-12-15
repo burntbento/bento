@@ -80,6 +80,7 @@ Platform :: struct {
 	// cursors
 	create_cursor:          proc(
 		path: string,
+		src: Rect,
 		hot_x: int,
 		hot_y: int,
 		scale_mode := ScaleMode.LINEAR,

@@ -2362,20 +2362,39 @@ MAX_CURSORS :: 16
 cursors: [MAX_CURSORS]^sdl.Cursor
 cursor_count: int
 
+// note hot_x and hot_y will be relative to the src rect
 create_cursor :: proc(
 	path: string,
+	src: engine.Rect,
 	hot_x: int,
 	hot_y: int,
 	scale_mode := engine.ScaleMode.LINEAR,
 ) -> int {
 	cpath := strings.clone_to_cstring(path, allocator = context.temp_allocator)
-
-	cursor_surface := sdl.LoadSurface(cpath)
-	if cursor_surface == nil {
-		logger(.ERROR, "Failed to create cursor surface: %s", sdl.GetError())
+	img, err := engine.load_png_image(cpath)
+	if err != nil {
+		logger(.ERROR, "Failed to load cursor image: %s", engine.fmt_error(err))
 		return -1
 	}
-	defer sdl.DestroySurface(cursor_surface)
+
+	raw_surface := sdl.CreateSurfaceFrom(
+		i32(img.width),
+		i32(img.height),
+		sdl.PixelFormat.RGBA32,
+		img.data,
+		i32(int(img.width) * img.bpp),
+	)
+	defer sdl.DestroySurface(raw_surface)
+
+	blit_surface := sdl.CreateSurface(i32(src.width), i32(src.height), sdl.PixelFormat.RGBA32)
+	defer sdl.DestroySurface(blit_surface)
+
+	src_blit := sdl.Rect{i32(src.x), i32(src.y), i32(src.width), i32(src.height)}
+	dst_blit := sdl.Rect{0, 0, i32(src.width), i32(src.height)}
+	if !sdl.BlitSurface(raw_surface, &src_blit, blit_surface, &dst_blit) {
+		logger(.ERROR, "Failed to blit surface: %s", sdl.GetError())
+		return -1
+	}
 
 	sdl_scale_mode: sdl.ScaleMode
 	switch scale_mode {
@@ -2387,12 +2406,7 @@ create_cursor :: proc(
 		sdl_scale_mode = .PIXELART
 	}
 
-	scaled_cursor := sdl.ScaleSurface(
-		cursor_surface,
-		cursor_surface.w,
-		cursor_surface.h,
-		sdl_scale_mode,
-	)
+	scaled_cursor := sdl.ScaleSurface(blit_surface, blit_surface.w, blit_surface.h, sdl_scale_mode)
 	defer sdl.DestroySurface(scaled_cursor)
 
 	cursor := sdl.CreateColorCursor(scaled_cursor, i32(hot_x), i32(hot_y))
