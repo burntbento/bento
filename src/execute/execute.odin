@@ -65,6 +65,8 @@ engine_run :: proc(game_data: ^Game) {
 		set_sound_volume       = platform.set_sound_volume,
 		is_sound_playing       = platform.is_sound_playing,
 		destroy_all_fonts      = platform.destroy_all_fonts,
+		create_cursor          = platform.create_cursor,
+		set_cursor             = platform.set_cursor,
 		load_font_from_path    = platform.load_font_from_path,
 		load_font_from_mem     = platform.load_font_from_mem,
 		measure_text           = platform.measure_text,

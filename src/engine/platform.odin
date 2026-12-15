@@ -77,6 +77,15 @@ Platform :: struct {
 		out_length: ^u32,
 	) -> bool,
 
+	// cursors
+	create_cursor:          proc(
+		path: string,
+		hot_x: int,
+		hot_y: int,
+		scale_mode := ScaleMode.LINEAR,
+	) -> int,
+	set_cursor:             proc(cursor_handle: int),
+
 	// fonts
 	destroy_all_fonts:      proc(),
 	load_font_from_path:    proc(path: string, size: f32) -> int,

@@ -984,6 +984,9 @@ shutdown :: proc() {
 	// destory fonts
 	destroy_all_fonts()
 
+	// destory cursors
+	destroy_all_cursors()
+
 	// shutdown audio
 	sdl.CloseAudioDevice(audio_device)
 
@@ -2352,5 +2355,69 @@ set_window_icon :: proc(path: string) {
 	if !sdl.SetWindowIcon(window, icon) {
 		logger(.ERROR, "Failed to set icon")
 		sdl.DestroySurface(icon)
+	}
+}
+
+// -- Cursors -- //
+
+MAX_CURSORS :: 16
+cursors: [MAX_CURSORS]^sdl.Cursor
+cursor_count: int
+
+create_cursor :: proc(
+	path: string,
+	hot_x: int,
+	hot_y: int,
+	scale_mode := engine.ScaleMode.LINEAR,
+) -> int {
+	cpath := strings.clone_to_cstring(path, allocator = context.temp_allocator)
+
+	cursor_surface := sdl.LoadSurface(cpath)
+	if cursor_surface == nil {
+		logger(.ERROR, "Failed to create cursor surface: %s", sdl.GetError())
+		return -1
+	}
+	defer sdl.DestroySurface(cursor_surface)
+
+	sdl_scale_mode: sdl.ScaleMode
+	switch scale_mode {
+	case .NEAREST:
+		sdl_scale_mode = .NEAREST
+	case .LINEAR:
+		sdl_scale_mode = .NEAREST
+	case .PIXELART:
+		sdl_scale_mode = .PIXELART
+	}
+
+	scaled_cursor := sdl.ScaleSurface(
+		cursor_surface,
+		cursor_surface.w,
+		cursor_surface.h,
+		sdl_scale_mode,
+	)
+	defer sdl.DestroySurface(scaled_cursor)
+
+	cursor := sdl.CreateColorCursor(scaled_cursor, i32(hot_x), i32(hot_y))
+	if cursor == nil {
+		logger(.ERROR, "Failed to create cursor: %s", sdl.GetError())
+		return -1
+	}
+	cursors[cursor_count] = cursor
+	cursor_count += 1
+	return cursor_count - 1
+}
+
+set_cursor :: proc(cursor_handle: int) {
+	if cursor_handle == -1 do return
+	cursor := cursors[cursor_handle]
+	if !sdl.SetCursor(cursor) {
+		logger(.ERROR, "Failed to set cursor: %s", sdl.GetError())
+	}
+}
+
+destroy_all_cursors :: proc() {
+	for i in 0 ..< cursor_count {
+		cursor := cursors[i]
+		sdl.DestroyCursor(cursor)
 	}
 }
