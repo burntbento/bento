@@ -79,7 +79,7 @@ Platform :: struct {
 
 	// cursors
 	create_cursor:          proc(
-		path: string,
+		texture_handle: int,
 		src: Rect,
 		hot_x: int,
 		hot_y: int,

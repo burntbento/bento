@@ -879,7 +879,7 @@ create_placeholder_texture :: proc() {
 		width    = int(width),
 		height   = int(height),
 		channels = 4,
-		bpp      = 0,
+		bpp      = 4,
 	}
 	logger(.DEBUG, "Created placeholder texture")
 }
@@ -2362,28 +2362,38 @@ MAX_CURSORS :: 16
 cursors: [MAX_CURSORS]^sdl.Cursor
 cursor_count: int
 
+@(private)
+_texture_to_surface :: proc(handle: int) -> ^sdl.Surface {
+	texture := get_texture(handle)
+	pixels := make([]u8, texture.width * texture.height * texture.bpp, context.temp_allocator)
+	gl.GetTextureImage(
+		texture.target,
+		0,
+		gl.RGBA,
+		gl.UNSIGNED_BYTE,
+		i32(texture.width * texture.height * texture.bpp),
+		&pixels[0],
+	)
+	raw_surface := sdl.CreateSurfaceFrom(
+		i32(texture.width),
+		i32(texture.height),
+		sdl.PixelFormat.RGBA32,
+		&pixels[0],
+		i32(int(texture.width) * texture.bpp),
+	)
+	return raw_surface
+}
+
 // note hot_x and hot_y will be relative to the src rect
 create_cursor :: proc(
-	path: string,
+	texture_handle: int,
 	src: engine.Rect,
 	hot_x: int,
 	hot_y: int,
 	scale_mode := engine.ScaleMode.LINEAR,
 ) -> int {
-	cpath := strings.clone_to_cstring(path, allocator = context.temp_allocator)
-	img, err := engine.load_image(cpath)
-	if err != nil {
-		logger(.ERROR, "Failed to load cursor image: %s", engine.fmt_error(err))
-		return -1
-	}
 
-	raw_surface := sdl.CreateSurfaceFrom(
-		i32(img.width),
-		i32(img.height),
-		sdl.PixelFormat.RGBA32,
-		img.data,
-		i32(int(img.width) * img.bpp),
-	)
+	raw_surface := _texture_to_surface(texture_handle)
 	defer sdl.DestroySurface(raw_surface)
 
 	blit_surface := sdl.CreateSurface(i32(src.width), i32(src.height), sdl.PixelFormat.RGBA32)
