@@ -2384,6 +2384,26 @@ _texture_to_surface :: proc(handle: int) -> ^sdl.Surface {
 	return raw_surface
 }
 
+
+@(private)
+_blit_texture_to_surface :: proc(handle: int, src: engine.Rect) -> ^sdl.Surface {
+
+	src_surface := _texture_to_surface(handle)
+	defer sdl.DestroySurface(src_surface)
+
+	blit_surface := sdl.CreateSurface(i32(src.width), i32(src.height), sdl.PixelFormat.RGBA32)
+
+	src_blit := sdl.Rect{i32(src.x), i32(src.y), i32(src.width), i32(src.height)}
+	dst_blit := sdl.Rect{0, 0, i32(src.width), i32(src.height)}
+	if !sdl.BlitSurface(src_surface, &src_blit, blit_surface, &dst_blit) {
+		logger(.ERROR, "Failed to blit surface: %s", sdl.GetError())
+		return nil
+	}
+
+	return blit_surface
+}
+
+
 // note hot_x and hot_y will be relative to the src rect
 create_cursor :: proc(
 	texture_handle: int,
@@ -2393,18 +2413,8 @@ create_cursor :: proc(
 	scale_mode := engine.ScaleMode.LINEAR,
 ) -> int {
 
-	raw_surface := _texture_to_surface(texture_handle)
-	defer sdl.DestroySurface(raw_surface)
-
-	blit_surface := sdl.CreateSurface(i32(src.width), i32(src.height), sdl.PixelFormat.RGBA32)
+	blit_surface := _blit_texture_to_surface(texture_handle, src)
 	defer sdl.DestroySurface(blit_surface)
-
-	src_blit := sdl.Rect{i32(src.x), i32(src.y), i32(src.width), i32(src.height)}
-	dst_blit := sdl.Rect{0, 0, i32(src.width), i32(src.height)}
-	if !sdl.BlitSurface(raw_surface, &src_blit, blit_surface, &dst_blit) {
-		logger(.ERROR, "Failed to blit surface: %s", sdl.GetError())
-		return -1
-	}
 
 	sdl_scale_mode: sdl.ScaleMode
 	switch scale_mode {
@@ -2424,6 +2434,40 @@ create_cursor :: proc(
 		logger(.ERROR, "Failed to create cursor: %s", sdl.GetError())
 		return -1
 	}
+	cursors[cursor_count] = cursor
+	cursor_count += 1
+	return cursor_count - 1
+}
+
+create_animated_cursor :: proc(
+	texture_handle: int,
+	start_frame: engine.Rect,
+	frames: int,
+	duration: int,
+	hot_x: int,
+	hot_y: int,
+) -> int {
+
+	frame_buffer := make([^]sdl.CursorFrameInfo, frames, context.temp_allocator)
+
+	src_rect := start_frame
+	for i in 0 ..< frames {
+		surface := _blit_texture_to_surface(texture_handle, src_rect)
+		frame_buffer[i] = sdl.CursorFrameInfo {
+			surface  = surface,
+			duration = u32(duration),
+		}
+		src_rect.x += src_rect.width
+	}
+
+	// destroy surfaces
+	defer {
+		for i in 0 ..< frames {
+			sdl.DestroySurface(frame_buffer[i].surface)
+		}
+	}
+
+	cursor := sdl.CreateAnimatedCursor(frame_buffer, i32(frames), i32(hot_x), i32(hot_y))
 	cursors[cursor_count] = cursor
 	cursor_count += 1
 	return cursor_count - 1

@@ -54,7 +54,7 @@ init :: proc(platform: ^engine.Platform) {
 	screen_width, screen_height = state.platform.get_window_size()
 
 	cursor_texture, _ := engine.load_texture("examples/cursor/cursor.png")
-	cursor := state.platform.create_cursor(cursor_texture, {0, 32, 32, 32}, 0, 0)
+	cursor := state.platform.create_animated_cursor(cursor_texture, {0, 32, 32, 32}, 4, 2, 0, 0)
 	state.platform.set_cursor(cursor)
 }
 
