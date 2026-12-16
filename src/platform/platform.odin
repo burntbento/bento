@@ -2404,6 +2404,18 @@ _blit_texture_to_surface :: proc(handle: int, src: engine.Rect) -> ^sdl.Surface 
 }
 
 
+@(private)
+_push_cursor :: proc(cursor: ^sdl.Cursor) -> int {
+	if cursor_count > MAX_CANVAS - 1 {
+		logger(.ERROR, "Cursor buffer full, consider increasing buffer size")
+		return -1
+	}
+
+	cursors[cursor_count] = cursor
+	cursor_count += 1
+	return cursor_count - 1
+}
+
 // note hot_x and hot_y will be relative to the src rect
 create_cursor :: proc(
 	texture_handle: int,
@@ -2434,9 +2446,7 @@ create_cursor :: proc(
 		logger(.ERROR, "Failed to create cursor: %s", sdl.GetError())
 		return -1
 	}
-	cursors[cursor_count] = cursor
-	cursor_count += 1
-	return cursor_count - 1
+	return _push_cursor(cursor)
 }
 
 create_animated_cursor :: proc(
@@ -2468,9 +2478,7 @@ create_animated_cursor :: proc(
 	}
 
 	cursor := sdl.CreateAnimatedCursor(frame_buffer, i32(frames), i32(hot_x), i32(hot_y))
-	cursors[cursor_count] = cursor
-	cursor_count += 1
-	return cursor_count - 1
+	return _push_cursor(cursor)
 }
 
 set_cursor :: proc(cursor_handle: int) {
