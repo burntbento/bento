@@ -13,7 +13,6 @@ main :: proc() {
 		title         = "clip",
 		window_width  = 800,
 		window_height = 600,
-		fullscreen    = false,
 		scale_mode    = .LINEAR,
 		logging_level = .VERBOSE,
 	}

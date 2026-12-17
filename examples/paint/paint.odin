@@ -72,7 +72,6 @@ main :: proc() {
 		title         = "paint",
 		window_width  = 1920 / 2,
 		window_height = 1080 / 2,
-		fullscreen    = false,
 		scale_mode    = .NEAREST,
 		logging_level = .VERBOSE,
 		swap_interval = .ADAPTIVE_SYNC,
