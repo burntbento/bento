@@ -77,6 +77,24 @@ Platform :: struct {
 		out_length: ^u32,
 	) -> bool,
 
+	// cursors
+	create_cursor:          proc(
+		texture_handle: int,
+		src: Rect,
+		hot_x: int,
+		hot_y: int,
+		scale_mode := ScaleMode.LINEAR,
+	) -> int,
+	create_animated_cursor: proc(
+		texture_handle: int,
+		start_frame: Rect,
+		frames: int,
+		duration: int,
+		hot_x: int,
+		hot_y: int,
+	) -> int,
+	set_cursor:             proc(cursor_handle: int),
+
 	// fonts
 	destroy_all_fonts:      proc(),
 	load_font_from_path:    proc(path: string, size: f32) -> int,

@@ -261,8 +261,6 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_font_from_mem(debug_font_data, debug_font_size)
-
-
 }
 
 get_canvas_info :: proc(canvas_handle: int) -> engine.CanvasInfo {
@@ -881,7 +879,7 @@ create_placeholder_texture :: proc() {
 		width    = int(width),
 		height   = int(height),
 		channels = 4,
-		bpp      = 0,
+		bpp      = 4,
 	}
 	logger(.DEBUG, "Created placeholder texture")
 }
@@ -983,6 +981,9 @@ shutdown :: proc() {
 
 	// destory fonts
 	destroy_all_fonts()
+
+	// destory cursors
+	destroy_all_cursors()
 
 	// shutdown audio
 	sdl.CloseAudioDevice(audio_device)
@@ -2352,5 +2353,145 @@ set_window_icon :: proc(path: string) {
 	if !sdl.SetWindowIcon(window, icon) {
 		logger(.ERROR, "Failed to set icon")
 		sdl.DestroySurface(icon)
+	}
+}
+
+// -- Cursors -- //
+
+MAX_CURSORS :: 16
+cursors: [MAX_CURSORS]^sdl.Cursor
+cursor_count: int
+
+@(private)
+_texture_to_surface :: proc(handle: int) -> ^sdl.Surface {
+	texture := get_texture(handle)
+	pixels := make([]u8, texture.width * texture.height * texture.bpp, context.temp_allocator)
+	gl.GetTextureImage(
+		texture.target,
+		0,
+		gl.RGBA,
+		gl.UNSIGNED_BYTE,
+		i32(texture.width * texture.height * texture.bpp),
+		&pixels[0],
+	)
+	raw_surface := sdl.CreateSurfaceFrom(
+		i32(texture.width),
+		i32(texture.height),
+		sdl.PixelFormat.RGBA32,
+		&pixels[0],
+		i32(int(texture.width) * texture.bpp),
+	)
+	return raw_surface
+}
+
+
+@(private)
+_blit_texture_to_surface :: proc(handle: int, src: engine.Rect) -> ^sdl.Surface {
+
+	src_surface := _texture_to_surface(handle)
+	defer sdl.DestroySurface(src_surface)
+
+	blit_surface := sdl.CreateSurface(i32(src.width), i32(src.height), sdl.PixelFormat.RGBA32)
+
+	src_blit := sdl.Rect{i32(src.x), i32(src.y), i32(src.width), i32(src.height)}
+	dst_blit := sdl.Rect{0, 0, i32(src.width), i32(src.height)}
+	if !sdl.BlitSurface(src_surface, &src_blit, blit_surface, &dst_blit) {
+		logger(.ERROR, "Failed to blit surface: %s", sdl.GetError())
+		return nil
+	}
+
+	return blit_surface
+}
+
+
+@(private)
+_push_cursor :: proc(cursor: ^sdl.Cursor) -> int {
+	if cursor_count > MAX_CANVAS - 1 {
+		logger(.ERROR, "Cursor buffer full, consider increasing buffer size")
+		return -1
+	}
+
+	cursors[cursor_count] = cursor
+	cursor_count += 1
+	return cursor_count - 1
+}
+
+// note hot_x and hot_y will be relative to the src rect
+create_cursor :: proc(
+	texture_handle: int,
+	src: engine.Rect,
+	hot_x: int,
+	hot_y: int,
+	scale_mode := engine.ScaleMode.LINEAR,
+) -> int {
+
+	blit_surface := _blit_texture_to_surface(texture_handle, src)
+	defer sdl.DestroySurface(blit_surface)
+
+	sdl_scale_mode: sdl.ScaleMode
+	switch scale_mode {
+	case .NEAREST:
+		sdl_scale_mode = .NEAREST
+	case .LINEAR:
+		sdl_scale_mode = .NEAREST
+	case .PIXELART:
+		sdl_scale_mode = .PIXELART
+	}
+
+	scaled_cursor := sdl.ScaleSurface(blit_surface, blit_surface.w, blit_surface.h, sdl_scale_mode)
+	defer sdl.DestroySurface(scaled_cursor)
+
+	cursor := sdl.CreateColorCursor(scaled_cursor, i32(hot_x), i32(hot_y))
+	if cursor == nil {
+		logger(.ERROR, "Failed to create cursor: %s", sdl.GetError())
+		return -1
+	}
+	return _push_cursor(cursor)
+}
+
+create_animated_cursor :: proc(
+	texture_handle: int,
+	start_frame: engine.Rect,
+	frames: int,
+	duration: int,
+	hot_x: int,
+	hot_y: int,
+) -> int {
+
+	frame_buffer := make([^]sdl.CursorFrameInfo, frames, context.temp_allocator)
+
+	src_rect := start_frame
+	for i in 0 ..< frames {
+		surface := _blit_texture_to_surface(texture_handle, src_rect)
+		frame_buffer[i] = sdl.CursorFrameInfo {
+			surface  = surface,
+			duration = u32(duration),
+		}
+		src_rect.x += src_rect.width
+	}
+
+	// destroy surfaces
+	defer {
+		for i in 0 ..< frames {
+			sdl.DestroySurface(frame_buffer[i].surface)
+		}
+	}
+
+	cursor := sdl.CreateAnimatedCursor(frame_buffer, i32(frames), i32(hot_x), i32(hot_y))
+	return _push_cursor(cursor)
+}
+
+set_cursor :: proc(cursor_handle: int) {
+	if cursor_handle == -1 do return
+	cursor := cursors[cursor_handle]
+	if !sdl.SetCursor(cursor) {
+		logger(.ERROR, "Failed to set cursor: %s", sdl.GetError())
+	}
+}
+
+destroy_all_cursors :: proc() {
+	for i in 0 ..< cursor_count {
+		cursor := cursors[i]
+		sdl.DestroyCursor(cursor)
 	}
 }

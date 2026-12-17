@@ -10,16 +10,24 @@ Image :: struct {
 	bpp:           int, // bytes per pixel
 	data:          ^u32, // the actual pixel data
 	ok:            bool,
+	allocator:     mem.Allocator,
 }
 
-load_png_image :: proc(path: cstring, loc := #caller_location) -> (Image, Error) {
+load_image :: proc(
+	path: cstring,
+	allocator := context.temp_allocator,
+	loc := #caller_location,
+) -> (
+	Image,
+	Error,
+) {
 
 	img: Image
 
 	size := engine_game_state.platform.get_file_size(path)
 	assert(size > 0)
 
-	buffer := make([]u8, size, context.temp_allocator)
+	buffer := make([]u8, size, allocator)
 	engine_game_state.platform.load_file(path, raw_data(buffer), size)
 
 	width, height, channels: i32
@@ -37,7 +45,7 @@ load_png_image :: proc(path: cstring, loc := #caller_location) -> (Image, Error)
 	defer image.image_free(decoded)
 
 	data_size := int(width) * int(height) * 4
-	data := make([]u8, data_size, context.temp_allocator)
+	data := make([]u8, data_size, allocator)
 	mem.copy(raw_data(data), decoded, data_size)
 
 	img.width = int(width)
@@ -46,5 +54,6 @@ load_png_image :: proc(path: cstring, loc := #caller_location) -> (Image, Error)
 	img.bpp = 4
 	img.data = cast(^u32)raw_data(data)
 	img.ok = true
+	img.allocator = allocator
 	return img, nil
 }

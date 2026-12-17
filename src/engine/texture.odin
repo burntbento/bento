@@ -26,7 +26,7 @@ load_texture_cstring :: proc(path: cstring) -> (handle: int, error: Error) {
 	}
 
 	// TODO: detect extension and load based on that
-	img := load_png_image(path) or_return
+	img := load_image(path) or_return
 
 	img_id := engine_game_state.platform.create_texture(
 		img.width,
