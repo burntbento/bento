@@ -1,5 +1,34 @@
 package engine
 
+WindowFlags :: distinct bit_set[WindowFlag]
+
+// not all have been added
+WindowFlag :: enum {
+	FULLSCREEN          = 0,
+	OPENGL              = 1, // has to be on
+	OCCLUDED            = 2,
+	HIDDEN              = 3,
+	BORDERLESS          = 4,
+	RESIZABLE           = 5,
+	MINIMIZED           = 6,
+	MAXIMIZED           = 7,
+	MOUSE_GRABBED       = 8,
+	INPUT_FOCUS         = 9,
+	MOUSE_FOCUS         = 10,
+	EXTERNAL            = 11,
+	MODAL               = 12,
+	HIGH_PIXEL_DENSITY  = 13,
+	MOUSE_CAPTURE       = 14,
+	MOUSE_RELATIVE_MODE = 15,
+	ALWAYS_ON_TOP       = 16,
+	UTILITY             = 17,
+	TOOLTIP             = 18,
+	POPUP_MENU          = 19,
+	KEYBOARD_GRABBED    = 20,
+	FILL_DOCUMENT       = 21,
+	NOT_FOCUSABLE       = 31,
+}
+
 ScaleMode :: enum {
 	NEAREST,
 	LINEAR,
@@ -17,7 +46,7 @@ PlatformConfig :: struct {
 	title:         string,
 	window_width:  int,
 	window_height: int,
-	fullscreen:    bool,
+	window_flags:  WindowFlags,
 
 	// scale mode
 	scale_mode:    ScaleMode,

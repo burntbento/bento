@@ -27,7 +27,6 @@ main :: proc() {
 		title         = "text input",
 		window_width  = 800,
 		window_height = 600,
-		fullscreen    = false,
 		scale_mode    = .NEAREST,
 		logging_level = .VERBOSE,
 	}

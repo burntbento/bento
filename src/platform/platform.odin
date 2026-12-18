@@ -114,9 +114,9 @@ platform_config_new :: proc(
 	}
 
 	flags: sdl.WindowFlags = {.HIGH_PIXEL_DENSITY, .OPENGL}
-	if config.fullscreen {
-		flags += {.FULLSCREEN}
-	}
+
+	if .FULLSCREEN in config.window_flags do flags += {.FULLSCREEN}
+	if .BORDERLESS in config.window_flags do flags += {.BORDERLESS}
 
 	p_config.title = title
 

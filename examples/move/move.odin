@@ -33,7 +33,6 @@ main :: proc() {
 		title         = "move rectangle",
 		window_width  = 800,
 		window_height = 600,
-		fullscreen    = false,
 		scale_mode    = .LINEAR,
 		logging_level = .VERBOSE,
 	}
