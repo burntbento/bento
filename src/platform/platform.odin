@@ -204,6 +204,9 @@ init :: proc(config: engine.PlatformConfig) {
 	window_width, window_height = _get_window_size_pixels()
 	logger(.DEBUG, "Window Size (Pixels): %d %d", window_width, window_height)
 
+	// fill window position
+	get_window_position()
+
 	screen_width, screen_height = _get_window_size()
 	logger(.DEBUG, "Screen Size: %d %d", screen_width, screen_height)
 
@@ -1441,7 +1444,11 @@ update_input :: proc(input: ^engine.GameInput) {
 			if text_buffer_len + n <= len(text_buffer) {
 				fmt.bprint(text_buffer[text_buffer_len:], evt.text.text)
 				text_buffer_len += n
-			}}
+			}} else if (evt.type == .WINDOW_MOVED) {
+			window_position_x = evt.window.data1
+			window_position_y = evt.window.data1
+		}
+
 	}
 }
 
@@ -2494,4 +2501,45 @@ destroy_all_cursors :: proc() {
 		cursor := cursors[i]
 		sdl.DestroyCursor(cursor)
 	}
+}
+
+
+// -- Window -- //
+
+window_position_x: c.int
+window_position_y: c.int
+
+window_titlebar_height: int
+
+set_window_position :: proc(x: int, y: int) {
+	if !sdl.SetWindowPosition(window, i32(x), i32(y)) {
+		logger(.ERROR, "Failed to set window position: %s", sdl.GetError())
+	}
+}
+
+get_window_position :: proc() -> (int, int) {
+	if !sdl.GetWindowPosition(window, &window_position_x, &window_position_y) {
+		logger(.ERROR, "Failed to get window position")
+	}
+	return int(window_position_x), int(window_position_y)
+}
+
+
+window_callback :: proc "c" (
+	window: ^sdl.Window,
+	point: ^sdl.Point,
+	data: rawptr,
+) -> sdl.HitTestResult {
+	if int(point.y) < window_titlebar_height do return .DRAGGABLE
+	return .NORMAL
+}
+
+
+set_window_hit_test :: proc(titlebar_height: int) {
+	if titlebar_height < 0 {
+		sdl.SetWindowHitTest(window, nil, nil)
+		return
+	}
+	window_titlebar_height = titlebar_height
+	sdl.SetWindowHitTest(window, window_callback, nil)
 }
