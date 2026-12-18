@@ -264,6 +264,10 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_font_from_mem(debug_font_data, debug_font_size)
+
+
+	// REMOVE JUST TESTING
+	set_window_hit_test()
 }
 
 get_canvas_info :: proc(canvas_handle: int) -> engine.CanvasInfo {
@@ -2520,4 +2524,18 @@ get_window_position :: proc() -> (int, int) {
 		logger(.ERROR, "Failed to get window position")
 	}
 	return int(window_position_x), int(window_position_y)
+}
+
+
+window_callback :: proc "c" (
+	window: ^sdl.Window,
+	point: ^sdl.Point,
+	data: rawptr,
+) -> sdl.HitTestResult {
+	if point.y < 32 do return .DRAGGABLE
+	return .NORMAL
+
+}
+set_window_hit_test :: proc() {
+	sdl.SetWindowHitTest(window, window_callback, nil)
 }
