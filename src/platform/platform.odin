@@ -264,10 +264,6 @@ init :: proc(config: engine.PlatformConfig) {
 	logger(.DEBUG, "Created SDL3_ttf engine, version: %d", ttf.Version())
 
 	debug_font_handle = load_font_from_mem(debug_font_data, debug_font_size)
-
-
-	// REMOVE JUST TESTING
-	set_window_hit_test()
 }
 
 get_canvas_info :: proc(canvas_handle: int) -> engine.CanvasInfo {
@@ -2513,6 +2509,8 @@ destroy_all_cursors :: proc() {
 window_position_x: c.int
 window_position_y: c.int
 
+window_titlebar_height: int
+
 set_window_position :: proc(x: int, y: int) {
 	if !sdl.SetWindowPosition(window, i32(x), i32(y)) {
 		logger(.ERROR, "Failed to set window position: %s", sdl.GetError())
@@ -2532,10 +2530,16 @@ window_callback :: proc "c" (
 	point: ^sdl.Point,
 	data: rawptr,
 ) -> sdl.HitTestResult {
-	if point.y < 32 do return .DRAGGABLE
+	if int(point.y) < window_titlebar_height do return .DRAGGABLE
 	return .NORMAL
-
 }
-set_window_hit_test :: proc() {
+
+
+set_window_hit_test :: proc(titlebar_height: int) {
+	if titlebar_height < 0 {
+		sdl.SetWindowHitTest(window, nil, nil)
+		return
+	}
+	window_titlebar_height = titlebar_height
 	sdl.SetWindowHitTest(window, window_callback, nil)
 }
