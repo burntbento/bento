@@ -117,6 +117,27 @@ platform_config_new :: proc(
 
 	if .FULLSCREEN in config.window_flags do flags += {.FULLSCREEN}
 	if .BORDERLESS in config.window_flags do flags += {.BORDERLESS}
+	if .OCCLUDED in config.window_flags do flags += {.OCCLUDED}
+	if .HIDDEN in config.window_flags do flags += {.HIDDEN}
+	if .BORDERLESS in config.window_flags do flags += {.BORDERLESS}
+	if .RESIZABLE in config.window_flags do flags += {.RESIZABLE}
+	if .MINIMIZED in config.window_flags do flags += {.MINIMIZED}
+	if .MAXIMIZED in config.window_flags do flags += {.MAXIMIZED}
+	if .MOUSE_GRABBED in config.window_flags do flags += {.MOUSE_GRABBED}
+	if .INPUT_FOCUS in config.window_flags do flags += {.INPUT_FOCUS}
+	if .MOUSE_FOCUS in config.window_flags do flags += {.MOUSE_FOCUS}
+	if .EXTERNAL in config.window_flags do flags += {.EXTERNAL}
+	if .MODAL in config.window_flags do flags += {.MODAL}
+	if .HIGH_PIXEL_DENSITY in config.window_flags do flags += {.HIGH_PIXEL_DENSITY}
+	if .MOUSE_CAPTURE in config.window_flags do flags += {.MOUSE_CAPTURE}
+	if .MOUSE_RELATIVE_MODE in config.window_flags do flags += {.MOUSE_RELATIVE_MODE}
+	if .ALWAYS_ON_TOP in config.window_flags do flags += {.ALWAYS_ON_TOP}
+	if .UTILITY in config.window_flags do flags += {.UTILITY}
+	if .TOOLTIP in config.window_flags do flags += {.TOOLTIP}
+	if .POPUP_MENU in config.window_flags do flags += {.POPUP_MENU}
+	if .KEYBOARD_GRABBED in config.window_flags do flags += {.KEYBOARD_GRABBED}
+	if .FILL_DOCUMENT in config.window_flags do flags += {.FILL_DOCUMENT}
+	if .NOT_FOCUSABLE in config.window_flags do flags += {.NOT_FOCUSABLE}
 
 	p_config.title = title
 
