@@ -119,7 +119,6 @@ platform_config_new :: proc(
 	if .BORDERLESS in config.window_flags do flags += {.BORDERLESS}
 	if .OCCLUDED in config.window_flags do flags += {.OCCLUDED}
 	if .HIDDEN in config.window_flags do flags += {.HIDDEN}
-	if .BORDERLESS in config.window_flags do flags += {.BORDERLESS}
 	if .RESIZABLE in config.window_flags do flags += {.RESIZABLE}
 	if .MINIMIZED in config.window_flags do flags += {.MINIMIZED}
 	if .MAXIMIZED in config.window_flags do flags += {.MAXIMIZED}
