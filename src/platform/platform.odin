@@ -67,9 +67,6 @@ debug_font_size :: 16
 fonts: [dynamic]FontAtlas // dynamic array of ttf fonts
 text_engine: ^ttf.TextEngine // pointer to sdl text engine
 
-// icon
-DEFAULT_ICON_PATH :: "assets/desktop.png"
-
 DEADZONE: f64
 
 NUM_CIRCLE_SEGMENTS :: 48
@@ -212,9 +209,6 @@ init :: proc(config: engine.PlatformConfig) {
 		logger(.ERROR, "SDL could not be initialised: %s", sdl.GetError())
 		panic("initialisation error: failed to create window")
 	}
-
-	// default window icon
-	set_window_icon(DEFAULT_ICON_PATH)
 
 	// blocks until window is set
 	if !sdl.SyncWindow(window) {
@@ -2373,13 +2367,34 @@ present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 // -- Window Icon -- //
 
 
-set_window_icon :: proc(path: string) {
+set_window_icon_from_path :: proc(path: string) {
 	cpath := strings.clone_to_cstring(path, context.temp_allocator)
-	icon := sdl.LoadSurface(cpath)
+	img, err := engine.load_image(cpath, context.temp_allocator)
+	if err != nil {
+		logger(.ERROR, engine.fmt_error(err, context.temp_allocator))
+		return
+	}
+	icon := sdl.CreateSurfaceFrom(
+		i32(img.width),
+		i32(img.height),
+		.RGBA32,
+		img.data,
+		i32(img.width * img.bpp),
+	)
 	defer sdl.DestroySurface(icon)
 	if !sdl.SetWindowIcon(window, icon) {
 		logger(.ERROR, "Failed to set icon")
-		sdl.DestroySurface(icon)
+	}
+}
+
+set_window_icon_from_texture :: proc(texture_handle: int, src: engine.Rect, color: engine.Color) {
+	surface := _blit_texture_to_surface(texture_handle, src, color)
+	defer sdl.DestroySurface(surface)
+	if surface == nil {
+		return
+	}
+	if !sdl.SetWindowIcon(window, surface) {
+		logger(.ERROR, "Failed to set icon")
 	}
 }
 
@@ -2413,7 +2428,11 @@ _texture_to_surface :: proc(handle: int) -> ^sdl.Surface {
 
 
 @(private)
-_blit_texture_to_surface :: proc(handle: int, src: engine.Rect) -> ^sdl.Surface {
+_blit_texture_to_surface :: proc(
+	handle: int,
+	src: engine.Rect,
+	color: engine.Color = {255, 255, 255, 255},
+) -> ^sdl.Surface {
 
 	src_surface := _texture_to_surface(handle)
 	defer sdl.DestroySurface(src_surface)
@@ -2422,10 +2441,16 @@ _blit_texture_to_surface :: proc(handle: int, src: engine.Rect) -> ^sdl.Surface 
 
 	src_blit := sdl.Rect{i32(src.x), i32(src.y), i32(src.width), i32(src.height)}
 	dst_blit := sdl.Rect{0, 0, i32(src.width), i32(src.height)}
+
+	if !sdl.SetSurfaceColorMod(src_surface, color.r, color.g, color.b) {
+		logger(.ERROR, "Failed to color mod surface: %s", sdl.GetError())
+	}
+
 	if !sdl.BlitSurface(src_surface, &src_blit, blit_surface, &dst_blit) {
 		logger(.ERROR, "Failed to blit surface: %s", sdl.GetError())
 		return nil
 	}
+
 
 	return blit_surface
 }
