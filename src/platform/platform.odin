@@ -650,7 +650,7 @@ draw_sprite :: proc(
 		renderer.current_texture = texture.target
 	}
 
-	t_x, t_y, t_s := camera_translation_position(position.x, position.y, scale)
+	t_x, t_y, t_s := camera_translation_position(position.x + pivot.x, position.y + pivot.y, scale)
 
 	// calculate relative position
 	u0 := f32(texture_rect.x / f64(texture.width))
