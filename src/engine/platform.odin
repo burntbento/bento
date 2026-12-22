@@ -83,6 +83,7 @@ Platform :: struct {
 	get_window_position:    proc() -> (int, int),
 	set_window_position:    proc(x: int, y: int),
 	set_window_hit_test:    proc(titlebar_height: int),
+	minimize_window:        proc(),
 	create_canvas:          proc() -> int,
 	get_canvas_info:        proc(canvas_handle: int) -> CanvasInfo,
 	get_canvas_dimensions:  proc(canvas_handle: int) -> (width: int, height: int),

@@ -2563,3 +2563,9 @@ set_window_hit_test :: proc(titlebar_height: int) {
 	window_titlebar_height = titlebar_height
 	sdl.SetWindowHitTest(window, window_callback, nil)
 }
+
+minimize_window :: proc() {
+	if !sdl.MinimizeWindow(window) {
+		logger(.ERROR, "Failed to minimize window: %s", sdl.GetError())
+	}
+}
