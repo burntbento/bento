@@ -73,6 +73,10 @@ init :: proc(platform: ^engine.Platform) {
 
 update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	engine.animation_update(animation, dt)
+	if engine.input_pressed(input, .INPUT_KEY_S) {
+		screenshot := engine.screenshot(0, 0, screen_width, screen_height)
+		defer engine.destroy_image(screenshot)
+	}
 	return true
 }
 

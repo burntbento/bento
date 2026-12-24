@@ -54,6 +54,7 @@ init :: proc(platform: ^engine.Platform) {
 }
 
 update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
+
 	return true
 }
 

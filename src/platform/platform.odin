@@ -2594,3 +2594,9 @@ minimize_window :: proc() {
 		logger(.ERROR, "Failed to minimize window: %s", sdl.GetError())
 	}
 }
+
+screenshot :: proc(x, y, width, height, bpp: int, allocator := context.allocator) -> []u8 {
+	data := make([]u8, width * height * bpp, allocator)
+	gl.ReadPixels(i32(x), i32(y), i32(width), i32(height), gl.RGBA, gl.UNSIGNED_BYTE, &data[0])
+	return data
+}

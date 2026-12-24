@@ -13,6 +13,12 @@ Image :: struct {
 	allocator:     mem.Allocator,
 }
 
+destroy_image :: proc(image: ^Image) {
+	allocator := image.allocator
+	free(image.data, allocator)
+	free(image, allocator)
+}
+
 load_image :: proc(
 	path: cstring,
 	allocator := context.temp_allocator,
@@ -56,4 +62,18 @@ load_image :: proc(
 	img.ok = true
 	img.allocator = allocator
 	return img, nil
+}
+
+screenshot :: proc(x, y, width, height: int, allocator := context.allocator) -> ^Image {
+	bpp :: 4
+	image := new(Image, allocator)
+	image.allocator = allocator
+	image.bpp = bpp
+	image.channels = 4
+
+	data := engine_game_state.platform.screenshot(x, y, width, height, bpp, allocator)
+
+	image.data = cast(^u32)raw_data(data)
+	image.ok = true
+	return image
 }

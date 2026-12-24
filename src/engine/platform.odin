@@ -90,6 +90,10 @@ Platform :: struct {
 	set_swap_interval:            proc(swap_interval: SwapInterval),
 	set_window_icon_from_path:    proc(path: string),
 	set_window_icon_from_texture: proc(texture_handle: int, src: Rect, color: Color),
+	screenshot:                   proc(
+		x, y, width, height, bpp: int,
+		allocator := context.allocator,
+	) -> []u8,
 
 	// audio
 	is_sound_playing:             proc(handle: int) -> bool,
