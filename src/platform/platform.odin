@@ -9,6 +9,7 @@ import "core:mem"
 import "core:strings"
 import gl "vendor:OpenGL"
 import sdl "vendor:sdl3"
+import sdl_image "vendor:sdl3/image"
 import ttf "vendor:sdl3/ttf"
 
 
@@ -2593,4 +2594,44 @@ minimize_window :: proc() {
 	if !sdl.MinimizeWindow(window) {
 		logger(.ERROR, "Failed to minimize window: %s", sdl.GetError())
 	}
+}
+
+screenshot :: proc(x, y, width, height, bpp: int, allocator := context.allocator) -> []u8 {
+	data := make([]u8, width * height * bpp, allocator)
+	gl.ReadPixels(i32(x), i32(y), i32(width), i32(height), gl.RGBA, gl.UNSIGNED_BYTE, &data[0])
+	return data
+}
+
+
+@(private)
+_engine_image_to_surface :: proc(image: ^engine.Image) -> ^sdl.Surface {
+	raw_surface := sdl.CreateSurfaceFrom(
+		i32(image.width),
+		i32(image.height),
+		sdl.PixelFormat.RGBA32,
+		image.data,
+		i32(int(image.width) * image.bpp),
+	)
+	return raw_surface
+}
+
+
+save_image :: proc(image: ^engine.Image, path: string) -> bool {
+	surface := _engine_image_to_surface(image)
+	defer sdl.DestroySurface(surface)
+	if surface == nil {
+		logger(.ERROR, "Failed to save image %s", sdl.GetError())
+		return false
+	}
+
+	if !sdl.FlipSurface(surface, .VERTICAL) {
+		logger(.ERROR, "Failed to flip surface: %s", sdl.GetError())
+	}
+
+	cpath := strings.clone_to_cstring(path, context.temp_allocator)
+	ok := sdl_image.Save(surface, cpath)
+	if !ok {
+		logger(.ERROR, "Failed to save image %s", sdl.GetError())
+	}
+	return ok
 }

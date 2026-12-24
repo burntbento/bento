@@ -19,6 +19,8 @@
 - SDL3 version:3.4.20
 - SDL3_ttf version:3.2.2
 
+Due to using OpenGL 4.6, bento is not supported on macos.
+
 To use the library either use git submodules or just copy the `src` folder into your project.
 
 Use collections to compile, e.g.
