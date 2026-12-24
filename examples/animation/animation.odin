@@ -76,6 +76,7 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	if engine.input_pressed(input, .INPUT_KEY_S) {
 		screenshot := engine.screenshot(0, 0, screen_width, screen_height)
 		defer engine.destroy_image(screenshot)
+		engine.save_image(screenshot, "temp.png")
 	}
 	return true
 }

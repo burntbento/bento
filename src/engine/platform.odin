@@ -94,6 +94,7 @@ Platform :: struct {
 		x, y, width, height, bpp: int,
 		allocator := context.allocator,
 	) -> []u8,
+	save_image:                   proc(image: ^Image, path: string) -> bool,
 
 	// audio
 	is_sound_playing:             proc(handle: int) -> bool,

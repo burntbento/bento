@@ -57,6 +57,7 @@ engine_run :: proc(game_data: ^Game) {
 		set_window_hit_test          = platform.set_window_hit_test,
 		minimize_window              = platform.minimize_window,
 		screenshot                   = platform.screenshot,
+		save_image                   = platform.save_image,
 		create_canvas                = platform.create_canvas,
 		get_canvas_info              = platform.get_canvas_info,
 		get_canvas_dimensions        = platform.get_canvas_dimensions,
