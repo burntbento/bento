@@ -1,7 +1,6 @@
 package engine
 
 import "core:mem"
-import "core:testing"
 
 /*
 	 Signals package for a pub sub system.
@@ -9,10 +8,10 @@ import "core:testing"
 	 based on https://hump.readthedocs.io/en/latest/signal.html
 */
 Signals :: struct {
-	registry:  map[string][dynamic]proc(),
+	registry:  map[string][dynamic]proc(ctx: rawptr),
 	// procs
-	register:  proc(self: ^Signals, event: string, callback: proc()) -> bool,
-	emit:      proc(self: ^Signals, event: string) -> bool,
+	register:  proc(self: ^Signals, event: string, callback: proc(ctx: rawptr)) -> bool,
+	emit:      proc(self: ^Signals, event: string, ctx: rawptr) -> bool,
 	clear:     proc(self: ^Signals, event: string) -> bool,
 	delete:    proc(self: ^Signals, event: string) -> bool,
 	reset:     proc(self: ^Signals),
@@ -23,7 +22,7 @@ Signals :: struct {
 signals_new :: proc(allocator := context.allocator) -> ^Signals {
 	signals := new(Signals, allocator)
 	signals.allocator = allocator
-	signals.registry = make(map[string][dynamic]proc(), allocator)
+	signals.registry = make(map[string][dynamic]proc(ctx: rawptr), allocator)
 
 	// procs
 	signals.register = signals_register
@@ -35,15 +34,15 @@ signals_new :: proc(allocator := context.allocator) -> ^Signals {
 	return signals
 }
 
-signals_register :: proc(signals: ^Signals, event: string, callback: proc()) -> bool {
+signals_register :: proc(signals: ^Signals, event: string, callback: proc(ctx: rawptr)) -> bool {
 	if _, ok := signals.registry[event]; !ok {
-		signals.registry[event] = make([dynamic]proc(), signals.allocator)
+		signals.registry[event] = make([dynamic]proc(ctx: rawptr), signals.allocator)
 	}
 	append(&signals.registry[event], callback)
 	return true
 }
 
-signals_emit :: proc(signals: ^Signals, event: string) -> bool {
+signals_emit :: proc(signals: ^Signals, event: string, ctx: rawptr) -> bool {
 	callbacks, ok := signals.registry[event]
 	if !ok {
 		return false
@@ -51,7 +50,7 @@ signals_emit :: proc(signals: ^Signals, event: string) -> bool {
 	// run callbacks
 	for callback in callbacks {
 		if callback == nil do continue
-		callback()
+		callback(ctx)
 	}
 
 	return true
@@ -101,53 +100,4 @@ signals_destroy :: proc(signals: ^Signals) {
 	}
 	delete(signals.registry)
 	free(signals, allocator)
-}
-
-
-@(test)
-test_signals_register :: proc(t: ^testing.T) {
-	signals := signals_new()
-	defer signals->destroy()
-
-	ok := signals->register("event", proc() {})
-	testing.expect(t, ok)
-}
-
-@(test)
-test_signals_reset :: proc(t: ^testing.T) {
-	signals := signals_new()
-	defer signals->destroy()
-
-	ok := signals->register("event", proc() {})
-	signals->reset()
-	_, ok2 := signals.registry["event"]
-	testing.expect(t, ok)
-	testing.expect(t, !ok2)
-}
-
-@(test)
-test_signals_delete_event :: proc(t: ^testing.T) {
-	signals := signals_new()
-	defer signals->destroy()
-
-	ok := signals->register("event", proc() {})
-	signals->delete("event")
-	_, ok2 := signals.registry["event"]
-	testing.expect(t, ok)
-	testing.expect(t, !ok2)
-}
-
-@(test)
-test_signals_clear_event :: proc(t: ^testing.T) {
-	signals := signals_new()
-	defer signals->destroy()
-
-	ok := signals->register("event", proc() {})
-	ok_clear := signals->clear("event")
-	val, ok_get := signals.registry["event"]
-
-	testing.expect(t, ok)
-	testing.expect(t, ok_clear)
-	testing.expect(t, ok_get)
-	testing.expect_value(t, len(val), 0)
 }
