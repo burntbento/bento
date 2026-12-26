@@ -95,6 +95,7 @@ Platform :: struct {
 		allocator := context.allocator,
 	) -> []u8,
 	save_image:                   proc(image: ^Image, path: string) -> bool,
+	create_fragment_shader:       proc(shader_source: ^cstring) -> int,
 
 	// audio
 	is_sound_playing:             proc(handle: int) -> bool,
