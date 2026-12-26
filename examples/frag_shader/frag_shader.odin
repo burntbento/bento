@@ -19,8 +19,8 @@ animation: ^engine.Animation // holds animation state
 canvas: int
 shader: int
 
-texture_w :: 96
-texture_h :: 64
+texture_w :: 303
+texture_h :: 240
 
 // -- Main Loop -- //
 
@@ -62,9 +62,9 @@ init :: proc(platform: ^engine.Platform) {
 	screen_width, screen_height = state.platform.get_window_size()
 
 	// get texture handle
-	texture_handle, err = engine.load_texture("examples/animation/cauldron.png")
+	texture_handle, err = engine.load_texture("examples/frag_shader/deaths-flowershop-small.png")
 	if err != nil {
-		panic("failed to load retro_cats")
+		panic("failed to load texture")
 	}
 
 	shader = engine.load_shader("examples/frag_shader/frag.glsl")
@@ -72,7 +72,7 @@ init :: proc(platform: ^engine.Platform) {
 
 	// init animation state
 	animation = engine.animation_new(texture_w, texture_h)
-	engine.animation_add(animation, "idle", 0, 0, 20, 0.1, true)
+	engine.animation_add(animation, "idle", 0, 0, 54, 0.1, true)
 	engine.animation_switch(animation, "idle")
 }
 
@@ -92,7 +92,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
 
 	// postion centering the sprite based on scale
-	scale: f64 = 8
+	scale: f64 = 2
 	pos := engine.vector2(
 		f64(screen_width) / 2 - 0.5 * texture_w * scale,
 		f64(screen_height) / 2 - 0.5 * texture_h * scale,
@@ -100,7 +100,6 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 
 	current_frame := engine.animation_get_current_frame_dimensions(animation)
 
-	// draw red rectangle in the center of the screen
 	engine.cmd_draw_sprite(
 		state.cmdbuf,
 		pos,
@@ -113,6 +112,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		false,
 		false,
 	)
+
 	engine.cmd_detach_canvas(state.cmdbuf)
 
 	engine.cmd_attach_shader(state.cmdbuf, shader)
