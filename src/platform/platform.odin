@@ -991,6 +991,8 @@ shutdown :: proc() {
 		gamepad = nil
 	}
 
+	destroy_fragment_shaders()
+
 	// destory textures
 	destroy_all_textures()
 
@@ -2198,6 +2200,11 @@ renderer_destroy :: proc(renderer: ^Renderer) {
 
 // -- Shader Program -- //
 
+MAX_USER_SHADERS :: 16
+user_shaders: [MAX_USER_SHADERS]u32
+user_shader_count: int
+
+@(private)
 create_shader_program :: proc(type: u32, shader_source: ^cstring) -> (u32, bool) {
 	shader: u32
 	shader = gl.CreateShaderProgramv(type, 1, shader_source)
@@ -2215,10 +2222,68 @@ create_shader_program :: proc(type: u32, shader_source: ^cstring) -> (u32, bool)
 	return shader, true
 }
 
+shader_send :: proc(handle: int, name: string, value: engine.ShaderValue) {
+	if handle < 0 || handle > MAX_USER_SHADERS - 1 do return
+	renderer_flush(renderer)
+	program := user_shaders[handle]
+	loc := gl.GetUniformLocation(program, strings.clone_to_cstring(name, context.temp_allocator))
+	v := value
+	switch &x in v {
+	case f32:
+		gl.ProgramUniform1f(program, loc, x)
+	case i32:
+		gl.ProgramUniform1i(program, loc, x)
+	case [2]f32:
+		gl.ProgramUniform2fv(program, loc, 1, &x[0])
+	case [3]f32:
+		gl.ProgramUniform3fv(program, loc, 1, &x[0])
+	case [4]f32:
+		gl.ProgramUniform4fv(program, loc, 1, &x[0])
+	}
+}
+
 destroy_shader_program :: proc(shader_program: ^ShaderProgramPipeline) {
 	gl.DeleteProgram(shader_program.vertex_shader_program)
 	gl.DeleteProgram(shader_program.fragment_shader_program)
 	gl.DeleteProgramPipelines(1, &shader_program.pipeline)
+}
+
+create_fragment_shader :: proc(shader_source: ^cstring) -> int {
+	if user_shader_count > MAX_USER_SHADERS - 1 {
+		logger(.ERROR, "Max shaders reached")
+		return -1
+	}
+
+	shader, ok := create_shader_program(gl.FRAGMENT_SHADER, shader_source)
+	if !ok {
+		return -1
+	}
+
+	user_shaders[user_shader_count] = shader
+	user_shader_count += 1
+	return user_shader_count - 1
+}
+
+attach_shader_program :: proc(handle: int) {
+	renderer_flush(renderer)
+	if handle > MAX_USER_SHADERS - 1 || handle < 0 do return
+	program := user_shaders[handle]
+	gl.UseProgramStages(renderer.shader_program.pipeline, gl.FRAGMENT_SHADER_BIT, program)
+}
+
+detach_shader_program :: proc() {
+	renderer_flush(renderer)
+	gl.UseProgramStages(
+		renderer.shader_program.pipeline,
+		gl.FRAGMENT_SHADER_BIT,
+		renderer.shader_program.fragment_shader_program,
+	)
+}
+
+destroy_fragment_shaders :: proc() {
+	for i in 0 ..< user_shader_count {
+		gl.DeleteProgram(user_shaders[i])
+	}
 }
 
 

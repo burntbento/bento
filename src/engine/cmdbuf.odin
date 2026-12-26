@@ -4,6 +4,19 @@ package engine
 MAXCOMMANDS :: 4096
 
 // render command types
+
+RenderCommandAttachShader :: struct {
+	shader: int,
+}
+
+RenderCommandDetachShader :: struct {}
+
+RenderCommandShaderSend :: struct {
+	shader: int,
+	name:   string,
+	value:  ShaderValue,
+}
+
 RenderCommandPresentCanvas :: struct {
 	position:             Vector2,
 	scale, rotation:      f64,
@@ -107,6 +120,9 @@ RenderCommand :: union {
 	RenderCommandAttachCanvas,
 	RenderCommandDetachCanvas,
 	RenderCommandPresentCanvas,
+	RenderCommandAttachShader,
+	RenderCommandDetachShader,
+	RenderCommandShaderSend,
 }
 
 // buffer to be read and written to
@@ -297,4 +313,22 @@ cmd_present_canvas :: proc(
 			stretch_y,
 		},
 	)
+}
+
+// shaders
+cmd_attach_shader :: proc(cmdbuf: ^RenderCommandBuffer, shader_handle: int) {
+	cmd_push(cmdbuf, RenderCommandAttachShader{shader = shader_handle})
+}
+
+cmd_detach_shader :: proc(cmdbuf: ^RenderCommandBuffer) {
+	cmd_push(cmdbuf, RenderCommandDetachShader{})
+}
+
+cmd_shader_send :: proc(
+	cmdbuf: ^RenderCommandBuffer,
+	shader_handle: int,
+	name: string,
+	value: ShaderValue,
+) {
+	cmd_push(cmdbuf, RenderCommandShaderSend{shader_handle, name, value})
 }

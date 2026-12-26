@@ -59,6 +59,7 @@ engine_run :: proc(game_data: ^Game) {
 		screenshot                   = platform.screenshot,
 		save_image                   = platform.save_image,
 		create_canvas                = platform.create_canvas,
+		create_fragment_shader       = platform.create_fragment_shader,
 		get_canvas_info              = platform.get_canvas_info,
 		get_canvas_dimensions        = platform.get_canvas_dimensions,
 		set_swap_interval            = platform.set_swap_interval,
@@ -195,6 +196,12 @@ engine_run :: proc(game_data: ^Game) {
 						v.stretch_x,
 						v.stretch_y,
 					)
+				case engine.RenderCommandAttachShader:
+					platform.attach_shader_program(v.shader)
+				case engine.RenderCommandDetachShader:
+					platform.detach_shader_program()
+				case engine.RenderCommandShaderSend:
+					platform.shader_send(v.shader, v.name, v.value)
 				case:
 					break
 				}
