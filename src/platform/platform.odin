@@ -610,10 +610,10 @@ set_clip_rect :: proc(rect: engine.Rect) {
 	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
 	gl.Enable(gl.SCISSOR_TEST)
 	gl.Scissor(
-		i32(t_x),
-		i32(f64(window_height) - (t_y + rect.height * t_s)),
-		i32(rect.width * t_s),
-		i32(rect.height * t_s),
+		i32(t_x * f64(window_density)),
+		i32(f64(window_height) - (t_y + rect.height * t_s) * f64(window_density)),
+		i32(rect.width * t_s * f64(window_density)),
+		i32(rect.height * t_s * f64(window_density)),
 	)
 }
 
@@ -2017,8 +2017,9 @@ renderer_init :: proc() -> ^Renderer {
 	gl.VertexArrayAttribBinding(r.vao, 1, 0)
 	gl.VertexArrayAttribBinding(r.vao, 2, 0)
 
-	// NOTE: this might bite me
-	renderer_set_projection(r, f64(window_width), f64(window_height))
+	renderer_set_projection(r, f64(screen_width), f64(screen_height))
+
+	gl.LineWidth(window_density)
 
 	// create shader program
 	vert_src := cstring(&basic_vert_src[0])
@@ -2139,8 +2140,8 @@ renderer_get_model_matrix :: proc(
 	// translate first to origin
 	translate_1 := glsl.mat4Translate(
 		{
-			math.round_f32(f32(x + (width * scale / 2))),
-			math.round_f32(f32(y + (height * scale / 2))),
+			math.round_f32(f32(x + (width * scale / 2)) * window_density) / window_density,
+			math.round_f32(f32(y + (height * scale / 2)) * window_density) / window_density,
 			0,
 		},
 	)
@@ -2344,7 +2345,7 @@ present_canvas :: proc(
 	c := get_canvas(canvas_handle)
 	draw_sprite(
 		position,
-		scale,
+		scale / f64(window_density),
 		rotation,
 		pivot,
 		c.texture_handle,
@@ -2352,8 +2353,8 @@ present_canvas :: proc(
 		color,
 		flip_x,
 		flip_y,
-		stretch_x,
-		stretch_y,
+		int(f64(stretch_x) * f64(window_density)),
+		int(f64(stretch_y) * f64(window_density)),
 	)
 }
 
@@ -2417,7 +2418,7 @@ detach_framebufferobject :: proc() {
 present_framebufferobject :: proc(fbo: ^FrameBufferObject) {
 	draw_sprite(
 		engine.vector2(0, 0),
-		f64(window_density), // scale by window density
+		1 / f64(window_density),
 		0,
 		engine.vector2(0, 0),
 		fbo.texture_handle,
