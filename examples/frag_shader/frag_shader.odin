@@ -117,6 +117,8 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 
 	engine.cmd_attach_shader(state.cmdbuf, shader)
 
+	engine.cmd_shader_send(state.cmdbuf, shader, "uTime", f32(engine.accumulator))
+
 	engine.cmd_present_canvas(
 		state.cmdbuf,
 		{0, 0},
