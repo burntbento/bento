@@ -1463,7 +1463,7 @@ update_input :: proc(input: ^engine.GameInput) {
 				text_buffer_len += n
 			}} else if (evt.type == .WINDOW_MOVED) {
 			window_position_x = evt.window.data1
-			window_position_y = evt.window.data1
+			window_position_y = evt.window.data2
 		}
 
 	}
