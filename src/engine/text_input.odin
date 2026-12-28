@@ -21,7 +21,7 @@ text_input_new :: proc($Cap: int, allocator := context.allocator) -> ^TextInput(
 }
 
 text_input_push :: proc(text_input: ^TextInput($Cap), text_delta: rawptr, len: int) -> bool {
-	if text_input.len > text_input.cap - 1 {
+	if len > text_input.cap - text_input.len {
 		return false
 	}
 
