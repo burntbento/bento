@@ -542,11 +542,7 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 
 	x, y := f32((x2 - x1)), f32((y2 - y1))
 	radius := math.sqrt(x * x + y * y)
-	angle := math.atan(y / x)
-	unit_x, unit_y := math.cos(angle), math.sin(angle)
-
-	sign_x := 1 if x > 0 else -1
-	sign_y := 1 if y > 0 else -1
+	if radius == 0 do return
 
 	// set center (x1, y1)
 	renderer_push_vertex(
@@ -557,7 +553,7 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 	)
 	renderer_push_vertex(
 		renderer,
-		{f32(unit_x) * f32(sign_x), f32(-unit_y) * f32(sign_y), 0, 1},
+		{x / radius, -y / radius, 0, 1},
 		{gl_color.r, gl_color.g, gl_color.b, gl_color.a},
 		{0, 0},
 	)
@@ -1418,6 +1414,7 @@ update_input :: proc(input: ^engine.GameInput) {
 			input_set_state(input, code, f64(state))
 		} else if (evt.type == sdl.EventType.MOUSE_BUTTON_DOWN ||
 			   evt.type == sdl.EventType.MOUSE_BUTTON_UP) {
+			if evt.button.button >= len(sdl_mouse_mapping) do continue
 			temp_mapping := sdl_mouse_mapping
 			type := engine.InputType(temp_mapping[evt.button.button])
 			state: f64 = (evt.type == sdl.EventType.MOUSE_BUTTON_DOWN) ? 1.0 : 0.0
@@ -1509,12 +1506,8 @@ set_half_axis_state :: proc(
 	type_pos: engine.InputType,
 	type_neg: engine.InputType,
 ) {
-	if state > 0.0 {
-		input_set_state(input, type_pos, state)
-	}
-	if state < 0.0 {
-		input_set_state(input, type_neg, math.abs(state))
-	}
+	input_set_state(input, type_pos, math.max(state, 0))
+	input_set_state(input, type_neg, math.max(-state, 0))
 }
 
 gamepad_rumble :: proc(low_frequency_rumble: u16, high_frequency_rumble: u16, duration_ms: u32) {

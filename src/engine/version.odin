@@ -27,7 +27,7 @@ create_version :: proc(include_sha := true, allocator := context.allocator) -> s
 		},
 		context.temp_allocator,
 	)
-	if err != nil {
+	if err != nil || len(stdout) == 0 {
 		return "no version"
 	}
 
@@ -41,7 +41,7 @@ create_version :: proc(include_sha := true, allocator := context.allocator) -> s
 			{command = {"git", "show", "--pretty=\'%h\'", "--no-patch", "--no-notes", "HEAD"}},
 			context.temp_allocator,
 		)
-		if err2 != nil {
+		if err2 != nil || len(sha) == 0 {
 			return "no version"
 		}
 

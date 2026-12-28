@@ -92,7 +92,7 @@ audio_update :: proc() {
 	deletion_count := 0
 
 	defer {
-		for i in 0 ..< deletion_count {
+		for i := deletion_count - 1; i >= 0; i -= 1 {
 			audio_system.sounds[sounds_to_delete[i]] =
 				audio_system.sounds[audio_system.sound_count - 1]
 			audio_system.sound_count -= 1
