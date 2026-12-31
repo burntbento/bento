@@ -14,9 +14,9 @@
 
 ## Dependencies
 
-- Odin version:dev-2026-11
+- Odin version:dev-2026-12
 - OpenGL version:4.6
-- SDL3 version:3.4.20
+- SDL3 version:3.4.22
 - SDL3_ttf version:3.2.2
 
 Due to using OpenGL 4.6, bento is not supported on macos.
