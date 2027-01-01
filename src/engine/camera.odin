@@ -25,7 +25,9 @@ Camera2D :: struct {
 	zoom:             f64,
 	smoother:         Smoother,
 
-	// camera shake
+	// camera shake: based off this talk
+	// Math for Game Programmers: Juicing your Cameras with Math
+	// https://www.youtube.com/watch?v=tu-Qe66AvtY&list=PLDK-iQdziac0
 	trauma:           f64,
 	trauma_offset:    [2]f64,
 	trauma_angle:     f64,
