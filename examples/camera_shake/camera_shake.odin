@@ -70,7 +70,7 @@ init :: proc(platform: ^engine.Platform) {
 update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 
 	if engine.input_pressed(input, .INPUT_MOUSE_BUTTON_LEFT) {
-		engine.camera_send_trauma(camera, 0.5, 20, math.PI * 2)
+		engine.camera_send_trauma(camera, 0.5, 20, math.PI, 5)
 	}
 
 	engine.camera_update(camera, {f64(screen_width / 2), f64(screen_height / 2)}, dt)

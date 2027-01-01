@@ -1,7 +1,7 @@
 package engine
 
 import "core:math"
-import "core:math/rand"
+import "core:math/noise"
 import "core:mem"
 
 LerpSmoother :: struct {
@@ -19,19 +19,21 @@ Smoother :: union {
 }
 
 Camera2D :: struct {
-	target:        Vector2,
-	offset:        Vector2,
-	rotation:      f64,
-	zoom:          f64,
-	smoother:      Smoother,
+	target:           Vector2,
+	offset:           Vector2,
+	rotation:         f64,
+	zoom:             f64,
+	smoother:         Smoother,
 
 	// camera shake
-	trauma:        f64,
-	trauma_offset: [2]f64,
-	trauma_angle:  f64,
-	max_offset:    f64,
-	max_angle:     f64,
-	allocator:     mem.Allocator,
+	trauma:           f64,
+	trauma_offset:    [2]f64,
+	trauma_angle:     f64,
+	trauma_time:      f64,
+	trauma_frequency: f64,
+	max_offset:       f64,
+	max_angle:        f64,
+	allocator:        mem.Allocator,
 }
 
 camera_init :: proc(
@@ -77,8 +79,15 @@ update_smoother_linear :: proc(cam: ^Camera2D, dx, dy, speed, dt: f64) {
 	cam.target.y += udy * dts
 }
 
-camera_send_trauma :: proc(cam: ^Camera2D, trauma: f64, max_offset: f64, max_angle: f64) {
+camera_send_trauma :: proc(
+	cam: ^Camera2D,
+	trauma: f64,
+	max_offset: f64,
+	max_angle: f64,
+	frequency: f64,
+) {
 	cam.trauma = math.min(cam.trauma + trauma, 1)
+	cam.trauma_frequency = frequency
 	cam.max_offset = max_offset
 	cam.max_angle = max_angle
 }
@@ -101,11 +110,14 @@ _camera_apply_shake :: proc(cam: ^Camera2D, dt: f64) {
 	if cam.trauma > 0 {
 		defer cam.trauma = math.max(cam.trauma - dt, 0)
 
+		cam.trauma_time += dt
 		shake := cam.trauma * cam.trauma
+		coord := noise.Vec2{cam.trauma_time * cam.trauma_frequency, 0}
 
-		offset_x := cam.max_offset * shake * rand.float64_range(-1, 1)
-		offset_y := cam.max_offset * shake * rand.float64_range(-1, 1)
-		angle := cam.max_angle * shake * rand.float64_range(-1, 1)
+
+		offset_x := cam.max_offset * shake * f64(noise.noise_2d(0, coord))
+		offset_y := cam.max_offset * shake * f64(noise.noise_2d(1, coord))
+		angle := cam.max_angle * shake * f64(noise.noise_2d(3, coord))
 
 		cam.trauma_offset = {offset_x, offset_y}
 		cam.trauma_angle = angle
