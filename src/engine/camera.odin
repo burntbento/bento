@@ -1,6 +1,7 @@
 package engine
 
 import "core:math"
+import "core:math/rand"
 import "core:mem"
 
 LerpSmoother :: struct {
@@ -18,12 +19,19 @@ Smoother :: union {
 }
 
 Camera2D :: struct {
-	target:    Vector2,
-	offset:    Vector2,
-	rotation:  f64,
-	zoom:      f64,
-	smoother:  Smoother,
-	allocator: mem.Allocator,
+	target:        Vector2,
+	offset:        Vector2,
+	rotation:      f64,
+	zoom:          f64,
+	smoother:      Smoother,
+
+	// camera shake
+	trauma:        f64,
+	trauma_offset: [2]f64,
+	trauma_angle:  f64,
+	max_offset:    f64,
+	max_angle:     f64,
+	allocator:     mem.Allocator,
 }
 
 camera_init :: proc(
@@ -69,6 +77,12 @@ update_smoother_linear :: proc(cam: ^Camera2D, dx, dy, speed, dt: f64) {
 	cam.target.y += udy * dts
 }
 
+camera_send_trauma :: proc(cam: ^Camera2D, trauma: f64, max_offset: f64, max_angle: f64) {
+	cam.trauma = math.min(cam.trauma + trauma, 1)
+	cam.max_offset = max_offset
+	cam.max_angle = max_angle
+}
+
 camera_update_smoother :: proc(cam: ^Camera2D, target: Vector2, dt: f64) {
 	dx, dy := target.x - cam.target.x, target.y - cam.target.y
 	switch v in cam.smoother {
@@ -82,8 +96,28 @@ camera_update_smoother :: proc(cam: ^Camera2D, target: Vector2, dt: f64) {
 	}
 }
 
+@(private)
+_camera_apply_shake :: proc(cam: ^Camera2D, dt: f64) {
+	if cam.trauma > 0 {
+		defer cam.trauma = math.max(cam.trauma - dt, 0)
+
+		shake := cam.trauma * cam.trauma
+
+		offset_x := cam.max_offset * shake * rand.float64_range(-1, 1)
+		offset_y := cam.max_offset * shake * rand.float64_range(-1, 1)
+		angle := cam.max_angle * shake * rand.float64_range(-1, 1)
+
+		cam.trauma_offset = {offset_x, offset_y}
+		cam.trauma_angle = angle
+	} else {
+		cam.trauma_offset = {0, 0}
+		cam.trauma_angle = 0
+	}
+}
+
 camera_update :: proc(cam: ^Camera2D, target: Vector2, dt: f64) {
 	camera_update_smoother(cam, target, dt)
+	_camera_apply_shake(cam, dt)
 }
 
 camera_destroy :: proc(cam: ^Camera2D) {
@@ -92,15 +126,28 @@ camera_destroy :: proc(cam: ^Camera2D) {
 }
 
 camera_world_to_screen :: proc(cam: ^Camera2D, position: Vector2) -> Vector2 {
-	rx := position.x - cam.target.x
-	ry := position.y - cam.target.y
-	return vector2(rx * cam.zoom + cam.offset.x, ry * cam.zoom + cam.offset.y)
+
+	rx := position.x - cam.target.x - cam.trauma_offset.x
+	ry := position.y - cam.target.y - cam.trauma_offset.y
+
+	s, c := math.sincos(cam.rotation + cam.trauma_angle)
+
+	x := rx * c - ry * s
+	y := rx * s + ry * c
+
+	return vector2(x * cam.zoom + cam.offset.x, y * cam.zoom + cam.offset.y)
 }
 
 camera_screen_to_world :: proc(cam: ^Camera2D, position: Vector2) -> Vector2 {
 	rx := (position.x - cam.offset.x) / cam.zoom
 	ry := (position.y - cam.offset.y) / cam.zoom
-	return vector2(rx + cam.target.x, ry + cam.target.y)
+
+	s, c := math.sincos(cam.rotation + cam.trauma_angle)
+
+	x := rx * c + ry * s
+	y := -rx * s + ry * c
+
+	return vector2(x + cam.target.x + cam.trauma_offset.x, y + cam.target.y + cam.trauma_offset.y)
 }
 
 camera_attach :: proc(cmdbuf: ^RenderCommandBuffer, cam: ^Camera2D) {
