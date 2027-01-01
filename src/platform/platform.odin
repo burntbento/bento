@@ -295,10 +295,12 @@ get_canvas_dimensions :: proc(canvas_handle: int) -> (width: int, height: int) {
 
 begin_frame :: proc() {
 	attach_canvas(default_canvas)
+	set_blend_mode(.ALPHA)
 }
 
 end_frame :: proc() {
 	detach_framebufferobject()
+	set_blend_mode(.ALPHA)
 
 	// clear screen buffer
 	clear_screen(engine.WHITE)
@@ -2048,7 +2050,7 @@ renderer_init :: proc() -> ^Renderer {
 	gl.BindProgramPipeline(r.shader_program.pipeline)
 
 	gl.Enable(gl.BLEND)
-	gl.BlendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)
+	_apply_blend_mode(.ALPHA)
 
 
 	r.projection_location = gl.GetUniformLocation(
@@ -2061,6 +2063,23 @@ renderer_init :: proc() -> ^Renderer {
 	}
 
 	return r
+}
+
+set_blend_mode :: proc(mode: engine.BlendMode) {
+	renderer_flush(renderer)
+	_apply_blend_mode(mode)
+}
+
+@(private)
+_apply_blend_mode :: proc(mode: engine.BlendMode) {
+	switch mode {
+	case .ALPHA:
+		gl.BlendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+	case .ADD:
+		gl.BlendFuncSeparate(gl.SRC_ALPHA, gl.ONE, gl.ZERO, gl.ONE)
+	case .MULTIPLY:
+		gl.BlendFuncSeparate(gl.DST_COLOR, gl.ONE, gl.ZERO, gl.ONE)
+	}
 }
 
 renderer_set_projection :: proc(r: ^Renderer, width: f64, height: f64) {

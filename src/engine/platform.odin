@@ -35,6 +35,12 @@ ScaleMode :: enum {
 	PIXELART,
 }
 
+BlendMode :: enum {
+	ALPHA,
+	MULTIPLY,
+	ADD,
+}
+
 SwapInterval :: enum {
 	ADAPTIVE_SYNC,
 	IMMEDIATE,

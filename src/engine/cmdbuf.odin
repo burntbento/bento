@@ -5,6 +5,10 @@ MAXCOMMANDS :: 4096
 
 // render command types
 
+RenderCommandSetBlendMode :: struct {
+	mode: BlendMode,
+}
+
 RenderCommandAttachShader :: struct {
 	shader: int,
 }
@@ -123,6 +127,7 @@ RenderCommand :: union {
 	RenderCommandAttachShader,
 	RenderCommandDetachShader,
 	RenderCommandShaderSend,
+	RenderCommandSetBlendMode,
 }
 
 // buffer to be read and written to
@@ -331,4 +336,8 @@ cmd_shader_send :: proc(
 	value: ShaderValue,
 ) {
 	cmd_push(cmdbuf, RenderCommandShaderSend{shader_handle, name, value})
+}
+
+cmd_set_blend_mode :: proc(cmdbuf: ^RenderCommandBuffer, mode: BlendMode) {
+	cmd_push(cmdbuf, RenderCommandSetBlendMode{mode})
 }

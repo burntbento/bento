@@ -202,6 +202,8 @@ engine_run :: proc(game_data: ^Game) {
 					platform.detach_shader_program()
 				case engine.RenderCommandShaderSend:
 					platform.shader_send(v.shader, v.name, v.value)
+				case engine.RenderCommandSetBlendMode:
+					platform.set_blend_mode(v.mode)
 				case:
 					break
 				}
