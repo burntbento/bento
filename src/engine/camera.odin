@@ -124,9 +124,13 @@ _camera_apply_shake :: proc(cam: ^Camera2D, dt: f64) {
 		cam.trauma_offset = {offset_x, offset_y}
 		cam.trauma_angle = angle
 	} else {
-		cam.trauma_offset = {0, 0}
-		cam.trauma_angle = 0
+		camera_kill_trauma(cam)
 	}
+}
+
+camera_kill_trauma :: proc(cam: ^Camera2D) {
+	cam.trauma_offset = {0, 0}
+	cam.trauma_angle = 0
 }
 
 camera_update :: proc(cam: ^Camera2D, target: Vector2, dt: f64) {
