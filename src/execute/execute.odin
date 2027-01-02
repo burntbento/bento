@@ -10,7 +10,7 @@ Game :: struct {
 	platform_config: engine.PlatformConfig,
 	game_init:       proc(platform_data: ^engine.Platform),
 	game_update:     proc(input: ^engine.GameInput, dt: f64) -> bool,
-	game_render:     proc() -> ^engine.RenderCommandBuffer,
+	game_render:     proc(),
 	game_shutdown:   proc(),
 }
 
@@ -94,6 +94,7 @@ engine_run :: proc(game_data: ^Game) {
 	input: engine.GameInput
 
 	game_data.game_init(&platform_data)
+	engine.ensure_game_state()
 
 	game_is_running := true
 
@@ -126,7 +127,9 @@ engine_run :: proc(game_data: ^Game) {
 			break
 		}
 
-		cmdbuf := game_data.game_render()
+		game_data.game_render()
+		cmdbuf := engine.get_cmd_buffer()
+		defer engine.cmd_reset()
 
 
 		platform.begin_frame()

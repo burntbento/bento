@@ -65,26 +65,20 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// set rect width
 	rect_width := f64(screen_width) * 0.25
 
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	zoom := fmt.tprintf("Zoom Level: %.2f", camera.zoom)
-	engine.cmd_draw_debug_text(state.cmdbuf, engine.vector2(10, 10), zoom, 2, engine.BLACK)
+	engine.draw_debug_text(engine.vector2(10, 10), zoom, 2, engine.BLACK)
 
-	engine.cmd_attach_camera(state.cmdbuf, camera)
+	engine.attach_camera(camera)
 
 	// draw red rectangle in the center of the screen
-	engine.cmd_draw_rect(
-		state.cmdbuf,
+	engine.draw_rect(
 		engine.rect(
 			f64(screen_width) / 2 - 0.5 * rect_width,
 			f64(screen_height) / 2 - 0.5 * rect_width,
@@ -94,8 +88,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		engine.RED,
 	)
 
-	engine.cmd_detach_camera(state.cmdbuf)
-	return state.cmdbuf
+	engine.detach_camera()
 }
 
 shutdown :: proc() {

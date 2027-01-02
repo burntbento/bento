@@ -3,6 +3,10 @@ package engine
 // render comand buffer structure
 MAXCOMMANDS :: 4096
 
+get_cmd_buffer :: proc() -> ^RenderCommandBuffer {
+	return engine_game_state.cmdbuf
+}
+
 // render command types
 
 RenderCommandSetBlendMode :: struct {
@@ -139,7 +143,8 @@ RenderCommandBuffer :: struct {
 
 // pushes commands to the cmd buffer
 @(private)
-cmd_push :: proc(cmdbuf: ^RenderCommandBuffer, cmd: RenderCommand) {
+cmd_push :: proc(cmd: RenderCommand) {
+	cmdbuf := engine_game_state.cmdbuf
 	if cmdbuf.count >= MAXCOMMANDS {
 		engine_game_state.platform.logger(.ERROR, "Reached max render commands: %d", MAXCOMMANDS)
 		return
@@ -148,8 +153,8 @@ cmd_push :: proc(cmdbuf: ^RenderCommandBuffer, cmd: RenderCommand) {
 	cmdbuf.count += 1
 }
 
-cmd_reset :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmdbuf.count = 0
+cmd_reset :: proc() {
+	engine_game_state.cmdbuf.count = 0
 }
 
 
@@ -167,42 +172,39 @@ rendercommandbuffer_destroy :: proc(cmdbuf: ^RenderCommandBuffer, allocator := c
 // command interfaces
 
 // sends a single color to clear screen
-cmd_clear_screen :: proc(cmdbuf: ^RenderCommandBuffer, color: Color) {
-	cmd_push(cmdbuf, RenderCommandClearScreen{color = color})
+clear_screen :: proc(color: Color) {
+	cmd_push(RenderCommandClearScreen{color = color})
 }
 
 // draw circle filled
-cmd_draw_circle :: proc(cmdbuf: ^RenderCommandBuffer, circle: Circle, color: Color) {
-	cmd_push(cmdbuf, RenderCommandDrawCircle{circle = circle, color = color})
+draw_circle :: proc(circle: Circle, color: Color) {
+	cmd_push(RenderCommandDrawCircle{circle = circle, color = color})
 }
 
 // draw arc
-cmd_draw_arc :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+draw_arc :: proc(
 	center: Vector2,
 	radius, start_angle, end_angle, thickness: f32,
 	color: Color,
 ) {
 	cmd_push(
-		cmdbuf,
 		RenderCommandDrawArc{center, radius, start_angle, end_angle, thickness, color},
 	)
 }
 
 // draws a single rectangle
-cmd_draw_rect :: proc(cmdbuf: ^RenderCommandBuffer, rect: Rect, color: Color) {
-	cmd_push(cmdbuf, RenderCommandDrawRect{rect = rect, color = color})
+draw_rect :: proc(rect: Rect, color: Color) {
+	cmd_push(RenderCommandDrawRect{rect = rect, color = color})
 }
 
 // draws a single rectangle outline
-cmd_draw_rect_line :: proc(cmdbuf: ^RenderCommandBuffer, rect: Rect, color: Color) {
-	cmd_push(cmdbuf, RenderCommandDrawRectLine{rect = rect, color = color})
+draw_rect_line :: proc(rect: Rect, color: Color) {
+	cmd_push(RenderCommandDrawRectLine{rect = rect, color = color})
 }
 
 // draws a single sprite
 // stretch x and y will stretch the texture the additional pixels
-cmd_draw_sprite :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+draw_sprite :: proc(
 	position: Vector2,
 	scale, rotation: f64,
 	pivot: Vector2,
@@ -213,28 +215,24 @@ cmd_draw_sprite :: proc(
 	stretch_x: int = 0,
 	stretch_y: int = 0,
 ) {
-	cmd_push(
-		cmdbuf,
-		RenderCommandDrawSprite {
-			position = position,
-			scale = scale,
-			rotation = rotation,
-			pivot = pivot,
-			texture = texture,
-			texture_rect = texture_rect,
-			color = color,
-			flip_x = flip_x,
-			flip_y = flip_y,
-			stretch_x = stretch_x,
-			stretch_y = stretch_y,
-		},
-	)
+	cmd_push(RenderCommandDrawSprite {
+		position = position,
+		scale = scale,
+		rotation = rotation,
+		pivot = pivot,
+		texture = texture,
+		texture_rect = texture_rect,
+		color = color,
+		flip_x = flip_x,
+		flip_y = flip_y,
+		stretch_x = stretch_x,
+		stretch_y = stretch_y,
+	})
 }
 
 
 // draw debug text
-cmd_draw_debug_text :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+draw_debug_text :: proc(
 	position: Vector2,
 	text: string,
 	scale: f32,
@@ -242,59 +240,55 @@ cmd_draw_debug_text :: proc(
 ) {
 
 	cmd_push(
-		cmdbuf,
 		RenderCommandDrawDebugText{position = position, text = text, scale = scale, color = color},
 	)
 }
 
 // draw text with font
-cmd_draw_text :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+draw_text :: proc(
 	position: Vector2,
 	text: string,
 	font: int,
 	color: Color,
 ) {
 	cmd_push(
-		cmdbuf,
 		RenderCommandDrawText{position = position, text = text, font = font, color = color},
 	)
 }
 
 // attach & detach camera
-cmd_attach_camera :: proc(cmdbuf: ^RenderCommandBuffer, cam: ^Camera2D) {
-	cmd_push(cmdbuf, RenderCommandAttachCamera{cam = cam})
+attach_camera :: proc(cam: ^Camera2D) {
+	cmd_push(RenderCommandAttachCamera{cam = cam})
 }
 
-cmd_detach_camera :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmd_push(cmdbuf, RenderCommandDetachCamera{})
+detach_camera :: proc() {
+	cmd_push(RenderCommandDetachCamera{})
 }
 
 // set and end clipping rect
-cmd_set_clipping_rect :: proc(cmdbuf: ^RenderCommandBuffer, rect: Rect) {
-	cmd_push(cmdbuf, RenderCommandSetClippingRect{rect = rect})
+set_clipping_rect :: proc(rect: Rect) {
+	cmd_push(RenderCommandSetClippingRect{rect = rect})
 }
 
-cmd_end_clipping_rect :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmd_push(cmdbuf, RenderCommandEndClippingRect{})
+end_clipping_rect :: proc() {
+	cmd_push(RenderCommandEndClippingRect{})
 }
 
 // draw line
-cmd_draw_line :: proc(cmdbuf: ^RenderCommandBuffer, x1, y1, x2, y2: f64, color: Color) {
-	cmd_push(cmdbuf, RenderCommandDrawLine{x1, y1, x2, y2, color})
+draw_line :: proc(x1, y1, x2, y2: f64, color: Color) {
+	cmd_push(RenderCommandDrawLine{x1, y1, x2, y2, color})
 }
 
 // canvas
-cmd_attach_canvas :: proc(cmdbuf: ^RenderCommandBuffer, canvas: int) {
-	cmd_push(cmdbuf, RenderCommandAttachCanvas{canvas = canvas})
+attach_canvas :: proc(canvas: int) {
+	cmd_push(RenderCommandAttachCanvas{canvas = canvas})
 }
 
-cmd_detach_canvas :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmd_push(cmdbuf, RenderCommandDetachCanvas{})
+detach_canvas :: proc() {
+	cmd_push(RenderCommandDetachCanvas{})
 }
 
-cmd_present_canvas :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+present_canvas :: proc(
 	position: Vector2,
 	scale, rotation: f64,
 	pivot: Vector2,
@@ -303,41 +297,37 @@ cmd_present_canvas :: proc(
 	flip_x, flip_y: bool,
 	stretch_x, stretch_y: int,
 ) {
-	cmd_push(
-		cmdbuf,
-		RenderCommandPresentCanvas {
-			position,
-			scale,
-			rotation,
-			pivot,
-			canvas_handle,
-			color,
-			flip_x,
-			flip_y,
-			stretch_x,
-			stretch_y,
-		},
-	)
+	cmd_push(RenderCommandPresentCanvas {
+		position,
+		scale,
+		rotation,
+		pivot,
+		canvas_handle,
+		color,
+		flip_x,
+		flip_y,
+		stretch_x,
+		stretch_y,
+	})
 }
 
 // shaders
-cmd_attach_shader :: proc(cmdbuf: ^RenderCommandBuffer, shader_handle: int) {
-	cmd_push(cmdbuf, RenderCommandAttachShader{shader = shader_handle})
+attach_shader :: proc(shader_handle: int) {
+	cmd_push(RenderCommandAttachShader{shader = shader_handle})
 }
 
-cmd_detach_shader :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmd_push(cmdbuf, RenderCommandDetachShader{})
+detach_shader :: proc() {
+	cmd_push(RenderCommandDetachShader{})
 }
 
-cmd_shader_send :: proc(
-	cmdbuf: ^RenderCommandBuffer,
+shader_send :: proc(
 	shader_handle: int,
 	name: string,
 	value: ShaderValue,
 ) {
-	cmd_push(cmdbuf, RenderCommandShaderSend{shader_handle, name, value})
+	cmd_push(RenderCommandShaderSend{shader_handle, name, value})
 }
 
-cmd_set_blend_mode :: proc(cmdbuf: ^RenderCommandBuffer, mode: BlendMode) {
-	cmd_push(cmdbuf, RenderCommandSetBlendMode{mode})
+set_blend_mode :: proc(mode: BlendMode) {
+	cmd_push(RenderCommandSetBlendMode{mode})
 }

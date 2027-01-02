@@ -108,24 +108,17 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	// draw text
-	engine.cmd_draw_text(
-		state.cmdbuf,
+	engine.draw_text(
 		engine.vector2(f64(screen_width - font_w) / 2, f64(screen_height - font_h) / 2),
 		heading,
 		font_handle, // use default font
 		engine.BLACK,
 	)
-
-	return state.cmdbuf
 }
 
 shutdown :: proc() {

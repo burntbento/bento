@@ -205,21 +205,15 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.color(199, 220, 208, 255))
+	engine.clear_screen(engine.color(199, 220, 208, 255))
 
 	// heading
-	engine.cmd_draw_text(state.cmdbuf, heading_position, heading, heading_handle, engine.BLACK)
+	engine.draw_text(heading_position, heading, heading_handle, engine.BLACK)
 
 	// draw dpad base
-	engine.cmd_draw_sprite(
-		state.cmdbuf,
+	engine.draw_sprite(
 		parent_position,
 		scale_constant * 6.5,
 		0,
@@ -232,19 +226,17 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 	)
 
 	// dpad render
-	dpad_render(state.cmdbuf, game_dpad)
+	dpad_render(game_dpad)
 
 	// joystick render
-	joystick_render(state.cmdbuf, game_joystick_left)
-	joystick_render(state.cmdbuf, game_joystick_right)
+	joystick_render(game_joystick_left)
+	joystick_render(game_joystick_right)
 
 	// buttons
-	button_render(state.cmdbuf, game_button_y)
-	button_render(state.cmdbuf, game_button_b)
-	button_render(state.cmdbuf, game_button_a)
-	button_render(state.cmdbuf, game_button_x)
-
-	return state.cmdbuf
+	button_render(game_button_y)
+	button_render(game_button_b)
+	button_render(game_button_a)
+	button_render(game_button_x)
 }
 
 
@@ -314,10 +306,9 @@ joystick_update :: proc(joystick: ^Joystick, input: ^engine.GameInput, dt: f64) 
 	}
 }
 
-joystick_render :: proc(cmdbuf: ^engine.RenderCommandBuffer, joystick: ^Joystick) {
+joystick_render :: proc(joystick: ^Joystick) {
 	// draw red rectangle in the center of the screen
-	engine.cmd_draw_sprite(
-		cmdbuf,
+	engine.draw_sprite(
 		joystick.position,
 		joystick.scale,
 		0,
@@ -329,8 +320,7 @@ joystick_render :: proc(cmdbuf: ^engine.RenderCommandBuffer, joystick: ^Joystick
 		false,
 	)
 
-	engine.cmd_draw_sprite(
-		cmdbuf,
+	engine.draw_sprite(
 		joystick.stick_position,
 		joystick.scale,
 		0,
@@ -384,11 +374,10 @@ button_update :: proc(button: ^Button, input: ^engine.GameInput, dt: f64) {
 	}
 }
 
-button_render :: proc(cmdbuf: ^engine.RenderCommandBuffer, button: ^Button) {
+button_render :: proc(button: ^Button) {
 
 	dst_rect := button.pressed ? button.pressed_texture : button.released_texture
-	engine.cmd_draw_sprite(
-		cmdbuf,
+	engine.draw_sprite(
 		button.position,
 		button.scale,
 		0,
@@ -464,9 +453,8 @@ dpad_update :: proc(dpad: ^DPAD, input: ^engine.GameInput, dt: f64) {
 
 }
 
-dpad_render :: proc(cmdbuf: ^engine.RenderCommandBuffer, dpad: ^DPAD) {
-	engine.cmd_draw_sprite(
-		state.cmdbuf,
+dpad_render :: proc(dpad: ^DPAD) {
+	engine.draw_sprite(
 		dpad.position,
 		dpad.scale,
 		0,

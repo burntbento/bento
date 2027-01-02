@@ -168,10 +168,10 @@ camera_screen_to_world :: proc(cam: ^Camera2D, position: Vector2) -> Vector2 {
 	return vector2(x + cam.target.x + cam.trauma_offset.x, y + cam.target.y + cam.trauma_offset.y)
 }
 
-camera_attach :: proc(cmdbuf: ^RenderCommandBuffer, cam: ^Camera2D) {
-	cmd_attach_camera(cmdbuf, cam)
+camera_attach :: proc(cam: ^Camera2D) {
+	attach_camera(cam)
 }
 
-camera_detach :: proc(cmdbuf: ^RenderCommandBuffer) {
-	cmd_detach_camera(cmdbuf)
+camera_detach :: proc() {
+	detach_camera()
 }

@@ -62,8 +62,13 @@ game_state_new :: proc(
 	return state, nil
 }
 
+ensure_game_state :: proc() {
+	ensure(engine_game_state != nil, "Failed to initialize, game state not created")
+}
+
 game_state_destroy :: proc(game_state: ^GameState) {
 	allocator := game_state._allocator
+	defer engine_game_state = nil
 
 	// destroy cmbuf
 	rendercommandbuffer_destroy(game_state.cmdbuf, allocator)
@@ -73,5 +78,5 @@ game_state_destroy :: proc(game_state: ^GameState) {
 	asset_cache_destroy(game_state.asset_cache)
 	game_state.platform.logger(.DEBUG, "Destroyed asset cache")
 
-	free(game_state)
+	free(game_state, allocator)
 }
