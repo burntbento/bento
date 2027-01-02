@@ -17,7 +17,7 @@ Emitter :: struct {
 	amp:        f32,
 	spawn:      proc(e: ^Emitter),
 	update:     proc(e: ^Emitter, dt: f64),
-	render:     proc(e: ^Emitter, cmdbuf: ^RenderCommandBuffer),
+	render:     proc(e: ^Emitter),
 	pool:       [dynamic]Particle,
 	count:      int,
 	acc:        f32,
@@ -50,8 +50,8 @@ particle_update :: proc(e: ^Emitter, dt: f64) {
 	e->update(dt)
 }
 
-particle_render :: proc(e: ^Emitter, cmdbuf: ^RenderCommandBuffer) {
-	e->render(cmdbuf)
+particle_render :: proc(e: ^Emitter) {
+	e->render()
 }
 
 

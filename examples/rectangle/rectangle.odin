@@ -58,21 +58,15 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// set rect width
 	rect_width := f64(screen_width) * 0.25
 
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	// draw red rectangle in the center of the screen
-	engine.cmd_draw_rect(
-		state.cmdbuf,
+	engine.draw_rect(
 		engine.rect(
 			f64(screen_width) / 2 - 0.5 * rect_width,
 			f64(screen_height) / 2 - 0.5 * rect_width,
@@ -81,7 +75,6 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		),
 		engine.RED,
 	)
-	return state.cmdbuf
 }
 
 shutdown :: proc() {

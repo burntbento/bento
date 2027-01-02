@@ -11,7 +11,6 @@ clay_clear_render_commands :: proc(renderer: ^clay.ClayArray(clay.RenderCommand)
 }
 
 platform_clay_render_commands :: proc(
-	cmdbuf: ^RenderCommandBuffer,
 	clay_render_command_array: ^clay.ClayArray(clay.RenderCommand),
 ) {
 	// always flush clay_render_commands, otherwise there
@@ -32,7 +31,7 @@ platform_clay_render_commands :: proc(
 		case .Rectangle:
 			config := &rcmd.renderData.rectangle
 			color := clay_color_to_engine(config.backgroundColor)
-			cmd_draw_rect(cmdbuf, bb_rect, color)
+			draw_rect(bb_rect, color)
 		case .Text:
 			config := &rcmd.renderData.text
 			color := clay_color_to_engine(config.textColor)
@@ -40,7 +39,7 @@ platform_clay_render_commands :: proc(
 				string(config.stringContents.chars[:config.stringContents.length]),
 				engine_game_state.scratch_allocator,
 			)
-			cmd_draw_text(cmdbuf, vector2(bb_rect.x, bb_rect.y), text, int(config.fontId), color)
+			draw_text(vector2(bb_rect.x, bb_rect.y), text, int(config.fontId), color)
 		case .Border:
 			config := &rcmd.renderData.border
 			color := clay_color_to_engine(config.color)
@@ -58,7 +57,7 @@ platform_clay_render_commands :: proc(
 				length :=
 					bb_rect.height - f64(clamped_radii.topLeft) - f64(clamped_radii.bottomLeft)
 				line := rect(bb_rect.x - 1, starting_y, f64(config.width.left), length)
-				cmd_draw_rect(cmdbuf, line, color)
+				draw_rect(line, color)
 			}
 
 			if config.width.right > 0 {
@@ -67,14 +66,14 @@ platform_clay_render_commands :: proc(
 				length :=
 					bb_rect.height - f64(clamped_radii.topRight) - f64(clamped_radii.bottomRight)
 				line := rect(starting_x, starting_y, f64(config.width.right), length)
-				cmd_draw_rect(cmdbuf, line, color)
+				draw_rect(line, color)
 			}
 
 			if config.width.top > 0 {
 				starting_x := bb_rect.x + f64(clamped_radii.topLeft)
 				length := bb_rect.width - f64(clamped_radii.topLeft) - f64(clamped_radii.topRight)
 				line := rect(starting_x, bb_rect.y - 1, length, f64(config.width.top))
-				cmd_draw_rect(cmdbuf, line, color)
+				draw_rect(line, color)
 			}
 
 			if config.width.bottom > 0 {
@@ -83,14 +82,13 @@ platform_clay_render_commands :: proc(
 				length :=
 					bb_rect.width - f64(clamped_radii.bottomLeft) - f64(clamped_radii.bottomRight)
 				line := rect(starting_x, starting_y, length, f64(config.width.bottom))
-				cmd_draw_rect(cmdbuf, line, color)
+				draw_rect(line, color)
 			}
 
 			if config.cornerRadius.topLeft > 0 {
 				center_x := f32(bb_rect.x) + clamped_radii.topLeft - 1
 				center_y := f32(bb_rect.y) + clamped_radii.topLeft - 1
-				cmd_draw_arc(
-					cmdbuf,
+				draw_arc(
 					vector2(f64(center_x), f64(center_y)),
 					clamped_radii.topLeft,
 					180.0,
@@ -103,8 +101,7 @@ platform_clay_render_commands :: proc(
 			if config.cornerRadius.topRight > 0 {
 				center_x := f32(bb_rect.x) + f32(bb_rect.width) - clamped_radii.topRight
 				center_y := f32(bb_rect.y) + clamped_radii.topRight - 1
-				cmd_draw_arc(
-					cmdbuf,
+				draw_arc(
 					vector2(f64(center_x), f64(center_y)),
 					clamped_radii.topRight,
 					270.0,
@@ -117,8 +114,7 @@ platform_clay_render_commands :: proc(
 			if config.cornerRadius.bottomLeft > 0 {
 				center_x := f32(bb_rect.x) + clamped_radii.bottomLeft - 1
 				center_y := f32(bb_rect.y) + f32(bb_rect.height) - clamped_radii.bottomLeft
-				cmd_draw_arc(
-					cmdbuf,
+				draw_arc(
 					vector2(f64(center_x), f64(center_y)),
 					clamped_radii.bottomLeft,
 					90.0,
@@ -131,8 +127,7 @@ platform_clay_render_commands :: proc(
 			if config.cornerRadius.bottomRight > 0 {
 				center_x := f32(bb_rect.x) + f32(bb_rect.width) - clamped_radii.bottomRight
 				center_y := f32(bb_rect.y) + f32(bb_rect.height) - clamped_radii.bottomRight
-				cmd_draw_arc(
-					cmdbuf,
+				draw_arc(
 					vector2(f64(center_x), f64(center_y)),
 					clamped_radii.bottomRight,
 					0.0,
@@ -143,14 +138,13 @@ platform_clay_render_commands :: proc(
 			}
 
 		case .ScissorStart:
-			cmd_set_clipping_rect(cmdbuf, bb_rect)
+			set_clipping_rect(bb_rect)
 		case .ScissorEnd:
-			cmd_end_clipping_rect(cmdbuf)
+			end_clipping_rect()
 		case .Image:
 			texture := cast(^RenderCommandDrawSprite)rcmd.renderData.image.imageData
 			if texture == nil do continue
-			cmd_draw_sprite(
-				cmdbuf,
+			draw_sprite(
 				vector2(bb_rect.x, bb_rect.y),
 				texture.scale,
 				texture.rotation,
@@ -173,11 +167,10 @@ platform_clay_render_commands :: proc(
 			case .NINESLICE:
 				// NOTE: explicitly cast pointer, otherwise it will segfault
 				val := cast(^ClayNineSliceFrame)config.data
-				clay_draw_sprite_frame(cmdbuf, val, bb_rect)
+				clay_draw_sprite_frame(val, bb_rect)
 			case .CANVAS:
 				val := cast(^RenderCommandPresentCanvas)config.data
-				cmd_present_canvas(
-					cmdbuf,
+				present_canvas(
 					vector2(bb_rect.x, bb_rect.y),
 					val.scale,
 					val.rotation,
@@ -212,7 +205,6 @@ platform_clay_render_commands :: proc(
 // the corners will be drawn as normal but the the others will be streched
 // to fit the required space
 clay_draw_sprite_frame :: proc(
-	cmdbuf: ^RenderCommandBuffer,
 	config: ^ClayNineSliceFrame,
 	clay_rect: Rect,
 ) {
@@ -276,8 +268,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// top left
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(clay_rect.x, clay_rect.y),
 		f64(config.scale),
 		0,
@@ -290,8 +281,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// top right
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(clay_rect.x + clay_rect.width - f64(config.tile_size * config.scale), clay_rect.y),
 		f64(config.scale),
 		0,
@@ -304,8 +294,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// bottom left
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(
 			clay_rect.x,
 			clay_rect.y + clay_rect.height - f64(config.tile_size * config.scale),
@@ -321,8 +310,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// bottom right
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(
 			clay_rect.x + clay_rect.width - f64(config.tile_size * config.scale),
 			clay_rect.y + clay_rect.height - f64(config.tile_size * config.scale),
@@ -343,8 +331,7 @@ clay_draw_sprite_frame :: proc(
 	stretch_y := (relative_height - f64(config.tile_size) * 3) + 1
 
 	// top
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(clay_rect.x + f64(config.tile_size * config.scale), clay_rect.y),
 		f64(config.scale),
 		0,
@@ -358,8 +345,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// bottom middle
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(
 			clay_rect.x + f64(config.tile_size * config.scale),
 			clay_rect.y + clay_rect.height - f64(config.tile_size * config.scale),
@@ -376,8 +362,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// middle left
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(clay_rect.x, clay_rect.y + f64(config.tile_size * config.scale)),
 		f64(config.scale),
 		0,
@@ -392,8 +377,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// middle right
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(
 			clay_rect.x + clay_rect.width - f64(config.tile_size * config.scale),
 			clay_rect.y + f64(config.tile_size * config.scale),
@@ -411,8 +395,7 @@ clay_draw_sprite_frame :: proc(
 	)
 
 	// middle middle
-	cmd_draw_sprite(
-		cmdbuf,
+	draw_sprite(
 		vector2(
 			clay_rect.x + f64(config.tile_size * config.scale),
 			clay_rect.y + f64(config.tile_size * config.scale),

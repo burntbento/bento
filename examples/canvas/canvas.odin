@@ -116,17 +116,12 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
-	engine.cmd_attach_canvas(state.cmdbuf, canvas_handle)
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.attach_canvas(canvas_handle)
+	engine.clear_screen(engine.WHITE)
 
 	// postion centering the sprite based on scale
 	scale: f64 = 8
@@ -137,8 +132,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 
 	current_frame := engine.animation_get_current_frame_dimensions(animation)
 
-	engine.cmd_draw_sprite(
-		state.cmdbuf,
+	engine.draw_sprite(
 		pos,
 		scale,
 		0,
@@ -149,10 +143,9 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		flip,
 		false,
 	)
-	engine.cmd_detach_canvas(state.cmdbuf)
+	engine.detach_canvas()
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		engine.vector2(0, 0),
 		1,
 		0,
@@ -165,8 +158,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 	)
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		engine.vector2(0, 0),
 		0.2,
 		0,
@@ -179,8 +171,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 	)
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		engine.vector2(f64(screen_width) - f64(canvas_width) * 0.2, 0),
 		0.2,
 		0,
@@ -193,8 +184,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 	)
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		engine.vector2(0, f64(screen_height) - f64(canvas_height) * 0.2),
 		0.2,
 		0,
@@ -207,8 +197,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 	)
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		engine.vector2(
 			f64(screen_width) - f64(canvas_width) * 0.2,
 			f64(screen_height) - f64(canvas_height) * 0.2,
@@ -223,8 +212,6 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 		0,
 	)
-
-	return state.cmdbuf
 }
 
 shutdown :: proc() {

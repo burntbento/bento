@@ -42,44 +42,36 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	engine.cmd_reset(state.cmdbuf)
-
+render :: proc() {
 	w := f64(screen_width)
 	h := f64(screen_height)
 
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	radius: f64 = 150
 	clip_width := radius * 2
 	clip := engine.rect(w / 2 - clip_width / 2, h / 2 - clip_width / 2, clip_width, clip_width)
 
-	engine.cmd_set_clipping_rect(state.cmdbuf, clip)
-	engine.cmd_draw_circle(
-		state.cmdbuf,
+	engine.set_clipping_rect(clip)
+	engine.draw_circle(
 		engine.circle(clip.x - radius, clip.y - radius, radius),
 		engine.BLUE,
 	)
-	engine.cmd_draw_circle(
-		state.cmdbuf,
+	engine.draw_circle(
 		engine.circle(clip.x + clip.width - radius, clip.y - radius, radius),
 		engine.BLUE,
 	)
-	engine.cmd_draw_circle(
-		state.cmdbuf,
+	engine.draw_circle(
 		engine.circle(clip.x - radius, clip.y + clip.height - radius, radius),
 		engine.BLUE,
 	)
-	engine.cmd_draw_circle(
-		state.cmdbuf,
+	engine.draw_circle(
 		engine.circle(clip.x + clip.width - radius, clip.y + clip.height - radius, radius),
 		engine.BLUE,
 	)
-	engine.cmd_end_clipping_rect(state.cmdbuf)
+	engine.end_clipping_rect()
 
-	engine.cmd_draw_rect_line(state.cmdbuf, clip, engine.BLACK)
-
-	return state.cmdbuf
+	engine.draw_rect_line(clip, engine.BLACK)
 }
 
 shutdown :: proc() {

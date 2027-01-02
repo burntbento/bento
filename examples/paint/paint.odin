@@ -372,16 +372,11 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 }
 
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
-	engine.platform_clay_render_commands(state.cmdbuf, &clay_render_commands)
+	engine.platform_clay_render_commands(&clay_render_commands)
 
 	clay_canvas := clay.GetElementData(clay.ID("canvas"))
 
@@ -393,11 +388,9 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 				f64(clay_canvas.boundingBox.x) + f64(c),
 				f64(clay_canvas.boundingBox.y) + f64(r),
 			)
-			engine.cmd_draw_rect(state.cmdbuf, engine.rect(pos.x, pos.y, 16, 16), col)
+			engine.draw_rect(engine.rect(pos.x, pos.y, 16, 16), col)
 		}
 	}
-
-	return state.cmdbuf
 }
 
 shutdown :: proc() {

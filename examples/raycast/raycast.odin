@@ -174,17 +174,12 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.BLACK)
+	engine.clear_screen(engine.BLACK)
 
 	// floor
-	engine.cmd_draw_rect(
-		state.cmdbuf,
+	engine.draw_rect(
 		engine.rect(0, f64(screen_height / 2), f64(screen_width), f64(screen_height / 2)),
 		engine.MU_BASE,
 	)
@@ -282,18 +277,15 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 			color = engine.color(color.r / 2, color.g / 2, color.b / 2, color.a)
 		}
 
-		engine.cmd_draw_line(state.cmdbuf, f64(x), f64(draw_start), f64(x), f64(draw_end), color)
+		engine.draw_line(f64(x), f64(draw_start), f64(x), f64(draw_end), color)
 	}
 
-	engine.cmd_draw_debug_text(
-		state.cmdbuf,
+	engine.draw_debug_text(
 		engine.vector2(10, 10),
 		"move with w/s, rotate with a/d",
 		2,
 		engine.WHITE,
 	)
-
-	return state.cmdbuf
 }
 
 shutdown :: proc() {

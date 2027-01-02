@@ -81,15 +81,11 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-	engine.cmd_attach_canvas(state.cmdbuf, canvas)
+render :: proc() {
+	engine.attach_canvas(canvas)
 
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	// postion centering the sprite based on scale
 	scale: f64 = 2
@@ -100,8 +96,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 
 	current_frame := engine.animation_get_current_frame_dimensions(animation)
 
-	engine.cmd_draw_sprite(
-		state.cmdbuf,
+	engine.draw_sprite(
 		pos,
 		scale,
 		0,
@@ -113,12 +108,11 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		false,
 	)
 
-	engine.cmd_detach_canvas(state.cmdbuf)
+	engine.detach_canvas()
 
-	engine.cmd_attach_shader(state.cmdbuf, shader)
+	engine.attach_shader(shader)
 
-	engine.cmd_present_canvas(
-		state.cmdbuf,
+	engine.present_canvas(
 		{0, 0},
 		1,
 		0,
@@ -131,9 +125,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		0,
 	)
 
-	engine.cmd_detach_shader(state.cmdbuf)
-
-	return state.cmdbuf
+	engine.detach_shader()
 }
 
 shutdown :: proc() {

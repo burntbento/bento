@@ -79,14 +79,9 @@ update :: proc(input: ^engine.GameInput, dt: f64) -> bool {
 	return true
 }
 
-render :: proc() -> ^engine.RenderCommandBuffer {
-	// reset command buffer, it is being allocated in the hot loop
-	// resetting here makes sure that memory doesnt build up
-	engine.cmd_reset(state.cmdbuf)
-
-
+render :: proc() {
 	// flush screen with a blank color
-	engine.cmd_clear_screen(state.cmdbuf, engine.WHITE)
+	engine.clear_screen(engine.WHITE)
 
 	delta_buff, delta_len := state.platform.get_text_input_buffer()
 	engine.text_input_push(text_input, &delta_buff[0], delta_len)
@@ -94,8 +89,7 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 	if text_input.len == 0 {
 		placeholder := "Start typing!"
 		w, h := state.platform.measure_text(-1, placeholder)
-		engine.cmd_draw_debug_text(
-			state.cmdbuf,
+		engine.draw_debug_text(
 			engine.vector2(
 				f64(screen_width) / 2 - 0.5 * f64(scale) * f64(w),
 				f64(screen_height) / 2 - 0.5 * f64(scale) * f64(h),
@@ -104,13 +98,12 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 			f32(scale),
 			engine.color(engine.BLACK.r, engine.BLACK.g, engine.BLACK.b, 200),
 		)
-		return state.cmdbuf
+		return
 	}
 
 	text, _ := engine.text_input_get_string(text_input, state.scratch_allocator)
 	w, h := state.platform.measure_text(-1, text)
-	engine.cmd_draw_debug_text(
-		state.cmdbuf,
+	engine.draw_debug_text(
 		engine.vector2(
 			f64(screen_width) / 2 - 0.5 * f64(scale) * f64(w),
 			f64(screen_height) / 2 - 0.5 * f64(scale) * f64(h),
@@ -119,7 +112,6 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 		f32(scale),
 		engine.BLACK,
 	)
-	return state.cmdbuf
 }
 
 shutdown :: proc() {
