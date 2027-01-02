@@ -331,7 +331,13 @@ draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
 	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
-	t_x, t_y, t_s := camera_translation_position(circle.position.x, circle.position.y, 1)
+	t_x, t_y, t_s, t_r := camera_translation_position(
+		circle.position.x,
+		circle.position.y,
+		circle.radius * 2,
+		circle.radius * 2,
+		1,
+	)
 
 	angle := 2 * math.PI / NUM_CIRCLE_SEGMENTS
 
@@ -375,6 +381,7 @@ draw_circle :: proc(circle: engine.Circle, color: engine.Color) {
 		circle.radius * 2,
 		circle.radius * 2,
 		t_s,
+		t_r,
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
@@ -400,7 +407,7 @@ draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
 	renderer_flush(renderer)
 	gl_color := engine_color_to_gl_color(color)
 
-	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
+	t_x, t_y, t_s, t_r := camera_translation_position(rect.x, rect.y, rect.width, rect.height, 1)
 
 	renderer_push_vertex(
 		renderer,
@@ -450,6 +457,7 @@ draw_rect :: proc(rect: engine.Rect, color: engine.Color) {
 		rect.width,
 		rect.height,
 		t_s,
+		t_r,
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
@@ -474,7 +482,7 @@ draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
 	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
-	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
+	t_x, t_y, t_s, t_r := camera_translation_position(rect.x, rect.y, rect.width, rect.height, 1)
 
 	renderer_push_vertex(
 		renderer,
@@ -511,6 +519,7 @@ draw_rect_line :: proc(rect: engine.Rect, color: engine.Color) {
 		rect.width,
 		rect.height,
 		t_s,
+		t_r,
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
@@ -540,11 +549,12 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 	renderer_flush(renderer)
 
 	gl_color := engine_color_to_gl_color(color)
-	t_x, t_y, t_s := camera_translation_position(x1, y1, 1)
 
 	x, y := f32((x2 - x1)), f32((y2 - y1))
 	radius := math.sqrt(x * x + y * y)
 	if radius == 0 do return
+
+	t_x, t_y, t_s, t_r := camera_translation_position(x1, y1, f64(radius), f64(radius), 1)
 
 	// set center (x1, y1)
 	renderer_push_vertex(
@@ -570,6 +580,7 @@ draw_line :: proc(x1, y1, x2, y2: f64, color: engine.Color) {
 		f64(radius),
 		f64(radius),
 		t_s,
+		t_r,
 	)
 	gl.ProgramUniformMatrix4fv(
 		renderer.shader_program.vertex_shader_program,
@@ -605,7 +616,7 @@ draw_arc :: proc(
 
 set_clip_rect :: proc(rect: engine.Rect) {
 	renderer_flush(renderer)
-	t_x, t_y, t_s := camera_translation_position(rect.x, rect.y, 1)
+	t_x, t_y, t_s, _ := camera_translation_position(rect.x, rect.y, rect.width, rect.height, 1)
 	gl.Enable(gl.SCISSOR_TEST)
 	gl.Scissor(
 		i32(t_x * f64(window_density)),
@@ -643,7 +654,13 @@ draw_sprite :: proc(
 		renderer.current_texture = texture.target
 	}
 
-	t_x, t_y, t_s := camera_translation_position(position.x + pivot.x, position.y + pivot.y, scale)
+	t_x, t_y, t_s, t_r := camera_translation_position(
+		position.x + pivot.x,
+		position.y + pivot.y,
+		texture_rect.width,
+		texture_rect.height,
+		scale,
+	)
 
 	// calculate relative position
 	u0 := f32(texture_rect.x / f64(texture.width))
@@ -698,7 +715,7 @@ draw_sprite :: proc(
 		texture_rect.width,
 		texture_rect.height,
 		t_s,
-		f32(rotation),
+		f32(rotation) + t_r,
 		flip_x,
 		flip_y,
 		f64(stretch_x),
@@ -1767,12 +1784,19 @@ load_font_from_mem :: proc(data: []u8, size: f32) -> int {
 }
 
 @(private)
-camera_translation_position :: proc(x, y, scale: f64) -> (f64, f64, f64) {
-	if render_cam == nil do return x, y, scale
+camera_translation_position :: proc(x, y, width, height, scale: f64) -> (f64, f64, f64, f32) {
+	if render_cam == nil do return x, y, scale, 0
 	pos := engine.camera_world_to_screen(render_cam, engine.vector2(x, y))
+	zoom := render_cam.zoom * scale
+	half_w, half_h := width * zoom / 2, height * zoom / 2
+
+	rotation := render_cam.rotation + render_cam.trauma_angle
+	sin, cos := math.sincos(rotation)
+	pos.x += half_w * (cos - 1) - half_h * sin
+	pos.y += half_w * sin + half_h * (cos - 1)
 	// NOTE: position needs to be rounded to nearest int otherwise
 	// we have sub pixel rendering of textures -> little gaps/flashing
-	return math.round(pos.x), math.round(pos.y), render_cam.zoom * scale
+	return math.round(pos.x), math.round(pos.y), zoom, f32(rotation)
 }
 
 
@@ -2158,7 +2182,7 @@ renderer_get_model_matrix :: proc(
 		},
 	)
 	// rotate around origin
-	rotation := glsl.mat4Rotate({0, 0, 1}, math.to_radians(rotation))
+	rotation := glsl.mat4Rotate({0, 0, 1}, rotation)
 	// translate to top left as position
 	translate_2 := glsl.mat4Translate(
 		{
