@@ -24,7 +24,7 @@ main :: proc() {
 		title         = "camera shake",
 		window_width  = 800,
 		window_height = 600,
-		scale_mode    = .LINEAR,
+		scale_mode    = .NEAREST,
 		logging_level = .VERBOSE,
 	}
 
@@ -105,6 +105,9 @@ render :: proc() -> ^engine.RenderCommandBuffer {
 	)
 
 	engine.cmd_detach_camera(state.cmdbuf)
+
+	engine.cmd_draw_debug_text(state.cmdbuf, {10, 10}, "Click to shake!!!", 4, engine.BLACK)
+
 
 	return state.cmdbuf
 }
